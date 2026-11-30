@@ -114,14 +114,25 @@ test('C++ lessons render their embeds with valid scripts and consistent teaching
     const name = decodeURIComponent(file.pathname);
     const source = await readFile(file, 'utf8');
     const { content, frontmatter } = parseFrontmatter(source);
-    assert.equal(frontmatter.type, 'interactive');
+    assert.ok(['interactive', 'game'].includes(frontmatter.type), name);
     assert.equal(frontmatter.summary, undefined, name);
-    const { code } = await processor.render(content, { frontmatter });
-    const frames = collectFrames(code);
-    assert.ok(frames.length > 0, name);
-    for (const frame of frames) {
-      const script = frame.properties.dataPreviewDocument.match(/<script>([\s\S]*?)<\/script>/)[1];
+    if (frontmatter.type === 'game') {
+      const blocks = Object.fromEntries(['game-html', 'game-css', 'game-js'].map((language) => {
+        const match = content.match(new RegExp('```' + language + '[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n```', 'm'));
+        return [language, match?.[1] ?? ''];
+      }));
+      assert.ok(blocks['game-html'].trim(), name);
+      const preview = createPreviewDocument(blocks);
+      const script = preview.match(/<script>([\s\S]*?)<\/script>/)[1];
       new vm.Script(script, { filename: name });
+    } else {
+      const { code } = await processor.render(content, { frontmatter });
+      const frames = collectFrames(code);
+      assert.ok(frames.length > 0, name);
+      for (const frame of frames) {
+        const script = frame.properties.dataPreviewDocument.match(/<script>([\s\S]*?)<\/script>/)[1];
+        new vm.Script(script, { filename: name });
+      }
     }
     if (/^```cpp\b/m.test(content)) {
       assert.ok(source.includes('using namespace std;'), name);
