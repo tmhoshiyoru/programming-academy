@@ -18,6 +18,7 @@
 | PA-003-R3 | HackMD 官方作業範本 | Codex 實作、PM／PO 驗收 | 已同步指定範本與第 05 篇 |
 | PA-003-R4 | 繳交規則、評分標準與上線前驗收 | Codex 實作、PM／PO 驗收 | PM 審查通過，PO 核准，已上線 |
 | PA-003-R5 | 第 03 篇測資教學內容補強 | Codex 實作、PM／PO 驗收 | 已上線，待課堂實際使用回饋 |
+| PA-003-R6 | 第 05 篇 HackMD 操作說明修正 | Codex 實作、PM／PO 驗收 | 已上線，開發暫停，待課堂使用回饋 |
 | PA-004 | 寒假長期發展規劃 | PO／PM | 延後至學期結束 |
 
 ## 協作方式
@@ -32,6 +33,8 @@ PA-003-R3 的 [HackMD 官方作業範本](https://hackmd.io/@hksu-2/Sy2pwsSx7x) 
 PA-003-R4 繳交期限為 2026/12/23（三）上課前。每組共用一份 HackMD 文件給教師閱讀，配分和命名規格見第 05 篇。原待驗證的 B 班自動鎖列與學生帳號權限，已由 PO 自行驗證完畢。跨班交換與口頭驗收仍待 PO 確認。
 
 PA-003-R5 經 PM 審查與 PO 核准後上線。第 03 篇加入測資定義、完整挑戰題與兩組範例、AC／WA 對照、挑戰任務，以及設計五筆自訂測資的提示。沿用既有互動區與模擬邏輯。正式站已驗證兩組範例、三筆測資通關與重設，進入課堂實際使用回饋階段。[GitHub Actions 部署](https://github.com/tmhoshiyoru/programming-academy/actions/runs/48103504204)
+
+PA-003-R6 經 PM 同意、PO 核准後上線。已確認第 05 篇正式頁的 HackMD 建立筆記、邀請與權限說明、一鍵複製及官方範本入口。學生帳號從建立筆記、共編到共用給教師的完整流程尚未實測，列為課堂使用回饋項目。開發暫停。[GitHub Actions 部署](https://github.com/tmhoshiyoru/programming-academy/actions/runs/48105189652)
 
 PA-003 教材位於 `src/content/courses/APCS練習網互動平台/09-APCS命題挑戰/`，目錄排在堆疊、佇列之後。開發驗證已完成 30 項既有測試、Pages 建置與連結檢查、101 筆成績的四份 C++ 輸出比對，以及桌機和手機的瀏覽器檢查與截圖。
 
