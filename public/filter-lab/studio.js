@@ -71,6 +71,7 @@ const ed=new EditorView({parent:$('code'),state:EditorState.create({extensions:e
 function load(n,work){
  if(busy)bootUp('已取消上次執行')
  slot=n
+ focusPath=isTask(n)?n-3:-1;showInline()
  $('original').hidden=n>2
  let item=work||store[n]||{code:list[n][4],title:list[n][0]}
  $('title').textContent=item.title
@@ -106,7 +107,7 @@ $('original').onclick=()=>{
  })
 }
 $('goal').onclick=showTask
-$('more').onclick=()=>{if(isTask())return showTask();modal(list[slot][0]+' · '+list[slot][1],'<b>'+list[slot][2]+'</b><p>'+list[slot][3]+'</p><p>每一次都從原圖開始。比較拉桿只改變畫面，下載的 PNG 會保存整張成品。</p>');btn(body,'還原這款範例',()=>{if(confirm('要清除這款配方的修改嗎？')){delete store[slot];load(slot);dlg.close()}})}
+$('more').onclick=()=>{if(isTask())return showTask();if(slot===6&&focusPath>=3){showInline();return}modal(list[slot][0]+' · '+list[slot][1],'<b>'+list[slot][2]+'</b><p>'+list[slot][3]+'</p><p>每一次都從原圖開始。比較拉桿只改變畫面，下載的 PNG 會保存整張成品。</p>');btn(body,'還原這款範例',()=>{if(confirm('要清除這款配方的修改嗎？')){delete store[slot];load(slot);dlg.close()}})}
 $('help').onclick=()=>{
  modal('課堂任務 · 玩美濾鏡',`<div id="brief">
  <div class="tray"><b>期末作品　設計一款自己的濾鏡</b><p>讓同一段 C++ 在兩張不同照片上都能產生你想要的效果。請把兩種處理方式結合起來，至少有一個自己設計的規則。例如只讓某個區域的暗部變色，其餘地方保留原色。直接照抄示範或只改常數，還需要再加上自己的想法。</p>
@@ -135,6 +136,140 @@ $('undo').onclick=()=>undo(ed)
 for(let [id,d] of [['larger',1],['smaller',-1]])$(id).onclick=()=>{$('code').style.fontSize=(editSize=Math.max(12,Math.min(25,editSize+d)))+'px';ed.requestMeasure()}
 $('blank').onclick=()=>load(6)
 function download(blob,ext){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=$('title').textContent.replace(/[\\/:*?"<>|]/g,'_')+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+// Each card has an observation, a paper exercise, two construction steps, a check and a further challenge.
+const paths=[
+['像素方塊','先畫直條，再做方塊',
+ '先想像每一列都被切成寬 3 的小段。第 0、1、2 欄一起用第 0 欄的顏色；第 3、4、5 欄一起用第 3 欄的顏色。',
+ '手算第 7 欄。7 除以 3 的整數部分是 2，表示它落在編號 2 的小段。小段起點是 2 × 3 = 6。試推第 8、9 欄各讀哪裡。',
+ '在雙層迴圈裡，先固定 size = 18。對 j 先整除 size 再乘回 size，存成 x。只把目前像素的紅色改成同一列第 x 欄的紅色。看到紅色直條就成功了一半。',
+ '同樣處理綠、藍。再對 i 做一次剛才的運算，得到方塊頂端的列 y。三個通道都從 [y][x] 讀，寫到 [i][j]。來源是每塊的左上角，本題原地讀寫就可以。',
+ '鎖定 [20][37]，應該讀到原圖 [18][36] 的三色。如果只有直條，看看來源列是否還寫成 i。若完全沒變，確認是先除再乘。',
+ '讓寬和高各用不同的尺寸，做出橫長或直長的磁磚。兩個尺寸都要大於零。'],
+['鏡中湖','先翻轉一列，再讓遞迴分工',
+ '只看一列。左邊的樹要跑到右邊，但天空還是在上面。要變的是欄 j，列 i 保持原樣。',
+ '寬度 5 的欄號是 0、1、2、3、4。配對為 0 和 4、1 和 3，2 留在中央。兩個欄號相加都是 4。寬度 8 時，第 2 欄的對面是哪一欄？',
+ '先處理第 0 列，讓 j 從 0 跑到小於 W/2。用 W−1−j 算出另一欄 k。用暫存變數交換兩格的紅色，或用 swap(a,b) 交換兩個值。再補綠、藍。',
+ '先用一般迴圈處理所有列。成功後把「翻一列」放進輔助函式。讓另一個函式接收 lo 和 hi，負責從 lo 到 hi−1。空區間直接返回，只剩一列就呼叫翻一列的函式並返回。',
+ '用寬度 5 檢查：10、20、30、40、50 應變成 50、40、30、20、10。若整張都沒變，可能每一對都交換了兩次。若只剩半張重複，可能第一個值已被覆寫。',
+ '遞迴從範圍 [0,H) 開始。還有兩列以上時，取中點 mid，分別交給 [lo,mid) 與 [mid,hi) 繼續做。先手畫 H=3 時這兩段各有哪些列，確定沒有重複或漏掉。'],
+['光線錯位','只讓紅色反向排列',
+ '一列其實有三張色彩表。先把綠色和藍色遮起來，只想像紅色怎麼左右翻轉。不要把整個像素一起搬走。',
+ '依序放入 10、20、30。像疊盤子的 stack 會取出 30、20、10；像排隊的 queue 則取出 10、20、30。想想哪一個適合處理紅色。',
+ '每列開始時準備空的 stack<int> 與 queue<int>。第一次跑過所有欄，只用 push 放入紅色、藍色。此時不要 pop，必須先收到最右邊的顏色。',
+ '第二次仍從左往右走。紅色讀堆疊 top()，藍色讀佇列 front()。各寫回目前格後才分別 pop()。綠色完全不改。做完一列，再進入下一列。',
+ '若三格原色為 (10,1,4)、(20,2,5)、(30,3,6)，第一格應變成 (30,1,4)。若畫面沒變，檢查是否每放進一個值就馬上取走。',
+ '改成只有藍色反向排列，或只在下半張圖做錯位。先預測哪一個通道會在屋頂邊緣形成色帶。'],
+['昭和回憶','先把照片變暖，再壓暗四角',
+ '看同一張圖的中央和角落。把效果拆成三件事：暖色、四周比較暗、零星的小亮點。先不處理顆粒。',
+ '若原色是 (100,100,100)，讓紅色多 30、綠色多 10、藍色少 15，就得到 (130,110,85)。把這三個值都乘 0.6，亮度會怎麼變？',
+ '從暖陽沖印的想法出發。用雙層迴圈逐一調三色。第一版只要做到偏暖，就先執行一次，確認有改到整張圖。',
+ '把 j 換成水平位置 dx = 2.0*j/W - 1，i 同理用 H 得到 dy。中心附近兩者都接近 0。把 dx*dx + dy*dy 當作離中心有多遠。每遠一單位就讓亮度倍率從 1 降低約 0.25，三色乘同一倍率。',
+ '試中心、左上角兩點。中心倍率約 1，左上角約 0.5。如果變成四塊，檢查 2.0 是否被寫成 2，讓整數除法丟了小數。',
+ '再為每格加上一點顆粒。可先用 (i*37+j*19+i*j)%17 - 8 當作練習用的擾動值。三個通道加同一個數，才不會出現彩色雜點。'],
+['賽博龐克','把三片色版輕輕挪開',
+ '把照片想成紅、綠、藍三層玻璃。先移動其中兩層，讓屋頂兩側出現不同的色邊，再調整整體色調。',
+ '一列紅色是 10、20、30、40。若每格向右讀一格，最後一格就近讀取，結果是 20、30、40、40。原本的 20 出現在左邊了。',
+ '先把三色原圖備份。令位移量為 5，先只做紅色：來源欄為 j+5，超過最右邊就取 W−1。只改來源欄，不改寫入位置。',
+ '藍色向反方向取 j−5，小於 0 就讀 0。綠色仍讀 j。看到色邊後，把綠色降到約六成、藍色加 60，做成冷色夜景。',
+ '看垂直邊緣最容易判斷。若有整排顏色拖尾，檢查是否從已寫過的 B 讀值。若只有越界錯誤，分別試算 j=0 和 j=W−1。',
+ '用原圖三色平均值判斷亮暗。亮處多加紅色，暗處多加藍色。先試門檻 128，再試連續變化。'],
+['油畫世界','先減少顏色，再讓附近的顏色投票',
+ '放大看牆面或樹葉。許多差一點點的顏色都併成一塊。第一版只要讓相近的數值變成同一個值。',
+ '把 85 和 91 分別整除 20，再乘回 20，兩個都變成 80。先對三色各做一次。這就是把連續色階變成一階一階的色帶。',
+ '第二版先備份原圖。以目前格為中心，讓列偏移與欄偏移各從 −1 到 1，共九個鄰居（含自己）。跳過越界格。每格分別計算三色平均當亮度。',
+ '把亮度整除 32，就有 0～7 八組。每個輸出像素準備八個清零的計數器，以及各組的紅、綠、藍合計。每看一位鄰居，就替它的組加一票，並累加原本三色。',
+ '若附近三點亮度為 100、110、240，組別是 3、3、7。選票數最多的第 3 組，只把這兩點的紅色合計除以 2，綠、藍同理。別把九格都混進分母。',
+ '把勝出組的平均色再做第一版的色階處理。若整張圖越往右下方越混濁，確認每換一個輸出像素都有清零全部計數器。'],
+['訊號不良','讓一整條影像一起抖動',
+ '先完成規律的明暗橫線，再挑幾條帶子移動。橫線代表同一個 i 的每個 j 都要遵守同一條規則。',
+ '一列為 10、20、30、40、50。每格向右讀兩格，超出右端就繞回左邊，會得到 30、40、50、10、20。',
+ '先用 i%4 判斷每四列的第一列。符合時把三個通道都乘 0.6，其他列先保留原色。看到橫線才做下一步。',
+ '備份原圖。把 i 整除 12 得到帶子編號，暫時只讓偶數帶向右取 8 格。來源欄可用 (j+8)%W。從備份取色後，再套用掃描線的明暗。',
+ '寬 5 時，第 4 欄向右讀 2 格應回到第 1 欄。若畫面像雪花，檢查位移量是不是每走一欄就改變了。整條帶應共用同一個量。',
+ '再試負位移。C++ 負數取餘數可能仍為負，先取一次餘數，加 W，再取餘數。最後可讓紅色比其他兩色多偏兩格。'],
+['櫻花初戀','用附近九格混出柔焦',
+ '先暫時不調粉色。讓每一格保留自己一部分顏色，再借一部分鄰居的顏色，輪廓就會變柔。',
+ '如果一排紅色是 30、240、30，平均是 100。中間原本是 240，和平均值各占一半，會得到 170。只用平均值會更糊。',
+ '備份三色。處理 [i][j] 時，列從 i−1 到 i+1、欄從 j−1 到 j+1。只有合法座標才加入三色合計，並讓有效格數加一。算下一個像素前把四個計數值歸零。',
+ '每個通道各自用合計除以有效格數。把原值和這個通道的平均值相加再除以 2。先執行，觀察貓咪鬍鬚是否變柔。',
+ '左上角在一般圖片只有四個有效格子，不能固定除以九。若左上角有黑邊，先查分母。若只有一側出現拖影，確認讀的是原始備份。',
+ '最後分別把紅、綠、藍提高 35、10、25，試出粉色。若效果太弱，可把取樣範圍從 3×3 擴大成 5×5。'],
+['昨日新聞','把每一小格變成一顆墨點',
+ '只用深色墨水和米色紙。看起來灰的區域靠墨點大小表現。先試畫規律的圓，暫時不需要讀原圖顏色。',
+ '假設一格是 9×9，內部座標是 0～8，中心在 (4,4)。點 (7,4) 到中心的距離平方為 3²+0²=9；角落 (0,0) 則是 32。',
+ '用 j%9 和 i%9 找到目前格子內的位置，各自減 4 得到 dx、dy。若 dx*dx+dy*dy 小於等於 9 就塗深色，否則塗米色。應看見整齊的小圓。',
+ '備份原圖。利用整數除法找出每塊左上角，再向右、向下各加 4 去取中心亮度。若超出圖片，改取最右欄或最下列。讓同一塊共用同一個亮度。',
+ '讓暗部用半徑 4、中間用 3、亮部用 1。半徑 4 時要與 16 比，不能還是與 4 比。若越亮的地方越黑，半徑選反了。',
+ '把三段改成連續變化。例如用 (255−亮度)/255.0 表示墨量，乘上最大半徑平方。紙張也可以換成你喜歡的底色。'],
+['破碎記憶','先搬一塊，再遞迴切成碎片',
+ '先用紙遮住照片的其他地方，只看一片。片內每個像素的來源都往同一方向移動，所以線條在片內仍是連續的。',
+ '從左上角 (2,1) 起，寬 3、高 2，涵蓋欄 2、3、4 和列 1、2。若整片向右取 2 格，這三欄就讀 4、5、6。',
+ '備份原圖。先只處理左上四分之一，其餘維持不動。對這一片的每一格，都從同列右方 5 欄取色。超過右端時就近取最後一欄。',
+ '把操作整理成可接收左上角 x、y、寬 w、高 h 的函式。列從 y 到小於 y+h，欄從 x 到小於 x+w。先手動呼叫四次，讓四片使用不同位移。',
+ '寬 7 切兩半應是 3 與 4。左寬用 w/2，右寬用 w 減左寬。高度同理。看到沒有被處理的細白線時，檢查右半、下半是否少算一格。',
+ '再加入深度參數。深度到 2，或寬高不足 2，就搬這一片並返回。其餘情況分四塊，各呼叫自己且深度加一。分完要直接返回，避免大塊把小塊蓋掉。'],
+['平行宇宙','左半張當原料，右半張做對稱',
+ '先只做對稱。想像左半張放在鏡子旁邊，右半張要複製左邊的顏色。這次左半張本身不搬家。',
+ '寬 6 時，第 0～5 欄要依序讀 0、1、2、2、1、0。寬 5 時則讀 0、1、2、1、0。中間欄只出現一次。',
+ '先備份原圖。找出目前欄 j 的對面 W−1−j，取兩個欄號中比較小的那個。讓三色都從同一列、那一欄取值。先確認左右邊緣顏色相同。',
+ '先只在右半邊做底片反轉。若要保留奇數寬的正中央欄原色，可用 2*j >= W 判斷右側。記得取色之後才反轉。',
+ '在上半張找一對左右對稱點。若原色是 (10,80,200)，另一側應是 (245,175,55)。三個通道逐對相加都應該等於 255。',
+ '再設一條靠下方的水平分界。右側反色一次，下方再反色一次，所以右下角反色兩次回復原色。試用兩個真假值是否相異來判斷。']
+]
+
+const labels4=['觀察','紙上推演','動手第一步','組合效果','自我檢查','進一步']
+let focusPath=-1
+function starterCard(box){
+ const d=document.createElement('details')
+ d.className='starter4'
+ d.innerHTML='<summary>不知道程式要寫在哪？看二維陣列起手式</summary><p>直接改一格顏色時，雙層迴圈就夠了。若需要讀別格，請先把整張照片備份完，第二趟才改圖。這裡只示範紅色，綠、藍可仿照。</p><pre></pre><p>先試只把第 0 欄變紅，確認自己分得出 i 和 j。需要處理整列時，把「收一整列」和「寫回這一列」分成兩個並排的 j 迴圈。</p>'
+ d.querySelector('pre').textContent=`int oldR[H][W]; // 放在 filter 外
+void filter() {
+  // 第一趟只備份
+  for (int i=0; i<H; ++i)
+    for (int j=0; j<W; ++j)
+      oldR[i][j] = R[i][j];
+
+  // 第二趟才操作，現在先原樣放回
+  for (int i=0; i<H; ++i) {
+    for (int j=0; j<W; ++j) {
+      R[i][j] = oldR[i][j];
+      // 在這裡試一個小改變
+    }
+  }
+}`
+ box.append(d)
+}
+function stepCard(box,num,inline=false){
+ const card=paths[num]
+ if(!card)return
+ store.walk??={}
+ let step=Math.max(0,Math.min(5,Number(store.walk[num])||0))
+ box.replaceChildren();box.classList.add('walk4')
+ const heading=document.createElement('strong'),desc=document.createElement('p'),buttons=document.createElement('div')
+ buttons.className='nav4'
+ const prev=btn(buttons,'上一步',()=>move(step-1))
+ const count=document.createElement('span');buttons.append(count)
+ const next=btn(buttons,'下一步',()=>move(step+1))
+ box.append(heading,desc,buttons)
+ if(!inline)btn(buttons,'帶到編輯區',()=>{if(num>=3)load(6);focusPath=num;showInline();dlg.close();$('dock4').scrollIntoView({block:'nearest'})})
+ else btn(buttons,'收起',()=>{$('dock4').hidden=true})
+ starterCard(box)
+ function move(n){
+  step=n;store.walk[num]=n;persist()
+  heading.textContent=card[0]+' · '+labels4[n]+'　'+card[1]
+  desc.textContent=card[n+2];count.textContent=(n+1)+' / 6'
+  prev.disabled=n===0;next.disabled=n===5
+  if(!inline&&focusPath===num&&!$('dock4').hidden)showInline()
+ }
+ move(step)
+}
+function showInline(){
+ const box=$('dock4')
+ box.hidden=focusPath<0
+ if(!box.hidden)stepCard(box,focusPath,true)
+}
+
 function isTask(n=slot){return n>=3&&n<=5}
 function showTask(){
  const n=slot,rec=list[n]
@@ -145,14 +280,7 @@ function showTask(){
   let im=new Image();im.src=url;im.alt=name
   let label=document.createElement('b');label.textContent=name;b.append(im,label)
  }
- let k=0
- function add(){
-  let p=document.createElement('p');p.className='step';p.textContent='提示 '+(k+1)+'　'+rec[3][k++];$('steps').append(p)
-  store.hints??={};store.hints[n]=k;persist()
-  next.hidden=k===3;next.textContent='提示 '+(k+1)+' / 3'
- }
- const next=btn($('options'),'提示 1 / 3',add)
- let seen=store.hints?.[n]||0;while(k<Math.min(seen,3))add()
+ stepCard($('steps'),n-3)
  btn($('options'),'換成題目原圖',()=>{dlg.close();photo(0)})
  btn($('options'),'回編輯區',()=>dlg.close())
 }
@@ -162,7 +290,7 @@ function fileLink(blob,name){
 async function standalone(){
  if(boot.worker){fileLink(new Blob([pristine],{type:'text/html;charset=utf-8'}),'FilterLab.html');return}
  async function textFile(url){let r=await fetch(url);if(!r.ok)throw Error(url);return r.text()}
- let [html,editor,studio,workerText,packed]=await Promise.all([textFile('./index.html?v=3'),textFile('./editor.js'),textFile('./studio.js?v=3'),textFile('./engine.js?v=3'),assets])
+ let [html,editor,studio,workerText,packed]=await Promise.all([textFile('./index.html?v=4'),textFile('./editor.js'),textFile('./studio.js?v=4'),textFile('./engine.js?v=4'),assets])
  if(!packed||!html.includes('id="boot"'))throw Error('not ready')
  const data={...boot,worker:workerText,pack:{}}
  for(const [name,buf] of Object.entries(packed)){
@@ -355,7 +483,7 @@ function ideas(){
  <div class="ideaGrid"><div><canvas id="sample" aria-label="濾鏡預覽"></canvas>
  <div class="row"><button id="toggle">看原圖</button><label for="amount">強度</label><input id="amount" type="range" min="0" max="100" value="100"><output id="strength">100%</output></div><div id="sampleRGB"></div></div>
  <div id="styleList"></div></div>
- <h3 id="styleName"></h3><p id="look"></p><details id="guide"><summary>想挑戰這個效果？看一條提示</summary><p></p></details>
+ <h3 id="styleName"></h3><p id="look"></p><details id="guide"><summary>想自己做？展開六步提示</summary><div id="ideaHints"></div></details>
  <div class="row"><button id="try">前往自由創作</button><button id="learn">先學影像原理</button></div></div>`)
  const input=orig,C=$('sample'),c=C.getContext('2d'),W=C.width=input.width,H=C.height=input.height
  let raw=false,effect,display=new ImageData(W,H),X=W>>1,Y=H>>1
@@ -371,7 +499,7 @@ function ideas(){
  function pick(k){
   selected=k;raw=false;effect=renderIdea(input,k)
   $('styleName').textContent=styles[k][0]+' · '+styles[k][1]
-  $('look').textContent=styles[k][2];$('guide').open=false;$('guide').querySelector('p').textContent=styles[k][3]
+  $('look').textContent=styles[k][2];stepCard($('ideaHints'),k+3)
   Array.from($('styleList').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===k))
   paint()
  }
@@ -394,7 +522,7 @@ function ideas(){
   await photo(f)
   if(dlg.open&&inputField.isConnected){if(orig===input){$('look').textContent='照片無法開啟，請再選一次。';return}ideas()}
  }
- $('try').onclick=()=>{load(6);dlg.close();ed.focus()};$('learn').onclick=()=>knowledge(3)
+ $('try').onclick=()=>{load(6);focusPath=selected+3;showInline();dlg.close();$('dock4').scrollIntoView({block:'nearest'})};$('learn').onclick=()=>knowledge(3)
  pick(selected)
 }
 $('ideas').onclick=ideas
@@ -485,7 +613,7 @@ $('concepts').onclick=()=>knowledge()
 let token=0,assets,engine,first=true
 async function prepare(){
  if(boot.worker){engine=URL.createObjectURL(new Blob([boot.worker],{type:'text/javascript'}));return boot.pack}
- engine='./engine.js?v=3'
+ engine='./engine.js?v=4'
  let buffers={},done=0
  await Promise.all(Object.keys(boot.pack).map(async f=>{
  const r=await fetch('./'+f+'.bin',{cache:'force-cache'})
