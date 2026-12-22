@@ -1,67 +1,58 @@
 (()=>{
 'use strict'
 const {EditorView,basicSetup,keymap,EditorState,Prec,indentWithTab,undo,cpp,oneDark}=FilterEditor
-const loop=body=>'void filter() {\n  for (int i=0; i<H; i++) {\n    for (int j=0; j<W; j++) {\n'+body.split('\n').map(s=>'      '+s).join('\n')+'\n    }\n  }\n}'
-const list=[
-['灰階顯影','二維陣列','只讓照片左半邊變成黑白，右半邊保留原色。','j 是橫向位置。把內層迴圈的 j<W 改成 j<W/2，再執行一次。接著試試只處理下半張。',loop(`int gray = (R[i][j] + G[i][j]
-          + B[i][j]) / 3;
-R[i][j] = gray;
-G[i][j] = gray;
-B[i][j] = gray;`)],
-['底片反轉','色彩運算','如果只反轉藍色，天空和湖面會有什麼變化？','用 // 暫時註解掉處理紅色和綠色的兩行。先預測一個像素，再鎖定它比對。',loop(`R[i][j] = 255 - R[i][j];
-G[i][j] = 255 - G[i][j];
-B[i][j] = 255 - B[i][j];`)],
-['暖陽沖印','條件判斷','只替暗部加上暖色，讓明亮的天空維持原色。','先算出灰階值，用 if (gray < 120) 包住調色的兩行。試著改變門檻。',loop(`R[i][j] += 45;
-B[i][j] -= 36;`)],
-['像素方塊','整數除法','讓方塊從正方形變成直條紋。','i 和 j 各決定一個方向。試著保留 i，只改變 j 的取樣位置。size 必須大於 0。',loop(`int size = 18;
-int y = i / size * size;
-int x = j / size * size;
-R[i][j] = R[y][x];
-G[i][j] = G[y][x];
-B[i][j] = B[y][x];`)],
-['鏡中湖','遞迴函式','把鏡射的方向從左右改成上下。','遞迴把列的範圍分成兩半，直到只剩一列。要做上下翻轉，改成分欄處理，每欄交換第 i 列和第 H-1-i 列。',`void mirror(int lo, int hi) {
-  if (lo >= hi) return;
-  if (hi - lo == 1) {
-    int i = lo;
-    for (int j=0; j<W/2; j++) {
-      int k = W-1-j;
-      swap(R[i][j], R[i][k]);
-      swap(G[i][j], G[i][k]);
-      swap(B[i][j], B[i][k]);
-    }
-    return;
-  }
-  int mid = (lo+hi)/2;
-  mirror(lo,mid);
-  mirror(mid,hi);
-}
-
-void filter() {
-  mirror(0,H);
-}`],
-['光線錯位','Stack × Queue','讓藍色也像紅色一樣反向排列。','同樣從左到右放入數值，stack 最後放的先出來，queue 最早放的先出來。試著把 queue 換成 stack，並改用 top()。',`void filter() {
+const start = `// R、G、B 分別記錄紅、綠、藍，範圍 0～255。
+// [i][j] 先寫列，再寫欄。左上角是 [0][0]。
+void filter() { // 網頁會呼叫這個函式，直接改圖，不回傳值
+  // H 是圖片高度。i 從 0 開始，每次往下走一列。
   for (int i=0; i<H; i++) {
-    stack<int> red;
-    queue<int> blue;
-    for (int j=0; j<W; j++) {
-      red.push(R[i][j]);
-      blue.push(B[i][j]);
-    }
-    for (int j=0; j<W; j++) {
-      R[i][j] = red.top();
-      red.pop();
-      B[i][j] = blue.front();
-      blue.pop();
-    }
-  }
-}`],
-['自由創作','自訂','設計一款有名字的濾鏡，能用在兩張不同照片上。','先改一個通道，再加入位置或亮度條件。收藏版本後再嘗試另一種做法。',loop('// 從這一行開始創作')]]
+    // W 是圖片寬度。j 從 0 開始，每次往右走一欄。
+    for (int j=0; j<W; j++) {`
+const wrap = lines => start+'\n'+lines.split('\n').map(s=>'      '+s).join('\n')+`
+    } // 這個像素處理完，換下一欄
+  } // 整列處理完，換下一列
+} // 全圖處理完，把控制權交回網頁`
+const task = `// 按「看題圖」觀察效果，卡住時可逐步開啟提示。
+// H、W 是高度、寬度。左上角是 [0][0]。
+// R、G、B 是紅、綠、藍三個通道。
+void filter() {
+  // 在這裡寫下你的解法
+}`
+const list=[
+['灰階顯影','二維陣列','只讓照片左半邊變成黑白，右半邊保留原色。','j 決定橫向位置。把內層的 j<W 改成 j<W/2，按執行後選「成品」。接著試試只處理下半張。',wrap(`// gray 儲存三色的平均值，整數除法會捨去小數。
+int gray = (R[i][j] + G[i][j] + B[i][j]) / 3;
+R[i][j] = gray; // 紅色改成平均值
+G[i][j] = gray; // 綠色也改成平均值
+B[i][j] = gray; // 藍色跟上，三色相等就呈現灰階`)],
+['底片反轉','色彩運算','如果只反轉藍色，天空和湖面會有什麼變化？','用 // 暫時註解掉處理紅色和綠色的兩行。先預測一個像素，再鎖定它比對。',wrap(`// 用最大值 255 減去原值，讓明暗反過來。
+R[i][j] = 255 - R[i][j]; // 紅色 0 變 255
+G[i][j] = 255 - G[i][j]; // 綠色 80 變 175
+B[i][j] = 255 - B[i][j]; // 藍色 255 變 0`)],
+['暖陽沖印','複合指定運算','只替暗部加上暖色，讓明亮的天空維持原色。','先算灰階值，再用 if (gray < 120) 包住調色的兩行。試著改變門檻。',wrap(`R[i][j] += 45; // 紅色在原值上加 45
+B[i][j] -= 36; // 藍色在原值上減 36
+// 綠色不動。最後輸出時，超過 255 會變 255，負數會變 0。`)],
+['像素方塊','整數除法','讓每個 18 × 18 方塊只留下左上角的顏色。',['觀察題圖裡的小屋，哪些相鄰像素變成相同顏色？','先在紙上畫每格寬 3 的方塊。第 0、1、2 欄都取第 0 欄，第 3、4、5 欄呢？','試著利用整數除法找出所在區塊，再從區塊編號回推起點。列和欄都需要處理。'],task],
+['鏡中湖','遞迴函式','把整張照片左右翻轉，挑戰用遞迴分批處理各列。',['最左邊的像素跑到哪裡？跟上下倒影有什麼不同？','若寬度是 5，欄位 0 和 4 互換、1 和 3 互換。交換幾次就該停？','把列的範圍分成兩段，交給同一個函式。只剩一列時才做交換，空範圍直接結束。'],task],
+['光線錯位','Stack × Queue','只把紅色左右反轉，讓綠色和藍色留在原位。',['觀察屋頂邊緣的紅色和青色。試著只比較紅色數值。','同一列從左到右依序放入 10、20、30。哪種容器會先拿到 30？哪種先拿到 10？','先收完整列再寫回。想想哪些通道適合 stack，哪些可以用 queue 保持順序。每次取值後記得移除。'],task],
+['自由創作','自訂','設計一款有名字的濾鏡，能用在兩張不同照片上。','先改一個通道，再加入位置或亮度條件。收藏版本後再嘗試另一種做法。',wrap('// 從這一行開始創作')]]
 
 const $=id=>document.getElementById(id), boot=JSON.parse($('boot').textContent)
+const pristine='<!doctype html>'+document.documentElement.outerHTML
+let compiled='',refreshDialog=()=>{}
 $('boot').remove()
 const src=$('left'),dst=$('right'),ctx=src.getContext('2d',{willReadFrequently:true}),res=dst.getContext('2d',{willReadFrequently:true}),frame=$('frame'),dlg=$('dialog'),body=$('body')
 let store={},works=[],slot=0,toastTimer
 try{store=JSON.parse(localStorage.getItem('filterLab.v3')||'{}');works=store.works||[];slot=list[store.slot]?store.slot:0}catch{}
+// Replace unchanged v3 examples, keeping learner edits and named versions.
+if(!store.annotated){
+ const hashes=[2848724344,2362087467,2921919574,3168254693,183130563,3901762896,3970947658]
+ hashes.forEach((hash,n)=>{
+  if(!store[n])return
+  const got=Array.from(store[n].code).reduce((v,c)=>Math.imul(v^c.charCodeAt(0),16777619)>>>0,2166136261)
+  if(got===hash)store[n].code=list[n][4]
+ })
+ store.annotated=true
+}
 function notice(t){clearTimeout(toastTimer);$('toast').textContent=t;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,3300)}
 function persist(){store.slot=slot;store.works=works;try{localStorage.setItem('filterLab.v3',JSON.stringify(store));$('draft').textContent='已存於這台裝置';return true}catch{$('draft').textContent='暫存於本頁';return false}}
 function code(){return ed.state.doc.toString()}
@@ -70,9 +61,9 @@ let worker,timer,ready=false,busy=false,runAt,orig,result,pinned=false,x=0,y=0,p
 let runHTML=$('run').innerHTML
 function status(t,err=false){$('status').textContent=t;$('status').classList.toggle('error',err)}
 function update(){ $('run').disabled=!busy&&(!ready||!orig);$('run').innerHTML=busy?'■ 停止':runHTML;$('run').classList.toggle('stop',busy);$('save').disabled=!result }
-function unshow(){result=null;frame.classList.add('empty');$('console').hidden=true;$('save').disabled=true;read()}
+function unshow(){compiled='';result=null;frame.classList.add('empty');$('console').hidden=true;$('save').disabled=true;read()}
 function changed(){if(busy)bootUp('已取消舊程式');unshow();save();if(ready)status('已修改，按執行看效果')}
-const exts=[Prec.highest(keymap.of([{key:'Mod-Enter',run:()=>{execute();return true}},indentWithTab])),basicSetup,cpp(),oneDark,EditorView.updateListener.of(t=>{if(t.docChanged)changed()})]
+const exts=[Prec.highest(keymap.of([{key:'Mod-Enter',run:()=>{execute();return true}},indentWithTab])),basicSetup,cpp(),oneDark,EditorView.lineWrapping,EditorView.updateListener.of(t=>{if(t.docChanged)changed()})]
 const ed=new EditorView({parent:$('code'),state:EditorState.create({extensions:exts})})
 function load(n,work){
  if(busy)bootUp('已取消上次執行')
@@ -81,7 +72,7 @@ function load(n,work){
  $('title').textContent=item.title
  ed.setState(EditorState.create({doc:item.code,extensions:exts}))
  $('challenge').textContent=list[n][2]
- Array.from($('recipes').children).forEach((b,i)=>b.classList.toggle('active',i===n))
+ $('goal').hidden=!isTask();$('more').firstChild.textContent=isTask()?'逐步提示 ':'看提示 '; Array.from(document.querySelectorAll('#recipes button,#tasks button')).forEach((b,i)=>b.classList.toggle('active',i===n))
  save();unshow();update();if(ready)status('準備就緒，按執行看效果')
 }
 function modal(title,html){$('heading').textContent=title;body.innerHTML=html;if(!dlg.open)dlg.showModal();body.parentElement.scrollTop=0}
@@ -93,15 +84,16 @@ $('keep').onclick=()=>{works.unshift({title:$('title').textContent,code:code(),s
 $('library').onclick=()=>{
  modal('我的作品','<p>只在這台裝置保存程式。共用電腦下課前請匯出 .cpp，並清除個人草稿。</p><div class="row"><button id="import">匯入 .cpp</button><input hidden type=file id="in" accept=".cpp,.txt"><button id="wipe">清除本機紀錄</button></div>')
  $('import').onclick=()=>$('in').click()
- $('in').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>100000){alert('程式檔上限 100 KB');return}const str=await f.text();if(!confirm('要以檔案內容取代自由創作草稿嗎？只執行你理解的程式。'))return;load(6,{title:f.name.slice(0,26),code:str});dlg.close()}
+ $('in').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>100000){alert('程式檔上限 100 KB');return}const str=await f.text();if(str.includes('OUT_OF_FRAME')&&str.includes('int main(')){alert('請選擇濾鏡函式 .cpp，完整程式請在 Code::Blocks 開啟。');return}if(!confirm('要以檔案內容取代自由創作草稿嗎？只執行你理解的程式。'))return;load(6,{title:f.name.slice(0,26),code:str});dlg.close()}
  $('wipe').onclick=()=>{if(confirm('確定清除這台裝置上的所有草稿與收藏？')){store={};works=[];load(0);photo(0);dlg.close()}}
  if(!works.length)body.insertAdjacentHTML('beforeend','<p>還沒有收藏。按「收藏版本」保留當下的程式。</p>')
  works.forEach((w,i)=>{let row=document.createElement('div');row.className='row';let b=document.createElement('b');b.textContent=w.title+' · '+w.time;row.append(b);body.append(row);btn(row,'載入',()=>{if(confirm('載入會替換自由創作草稿，確定繼續？')){load(6,w);dlg.close()}});btn(row,'刪除',()=>{if(confirm('刪除這個版本？')){works.splice(i,1);persist();$('library').click()}})})
 }
-$('more').onclick=()=>{modal(list[slot][0]+' · '+list[slot][1],'<b>'+list[slot][2]+'</b><p>'+list[slot][3]+'</p><p>每一次都從原圖開始。比較拉桿只改變畫面，下載的 PNG 會保存整張成品。</p>');btn(body,'還原這款範例',()=>{if(confirm('要清除這款配方的修改嗎？')){delete store[slot];load(slot);dlg.close()}})}
+$('goal').onclick=showTask
+$('more').onclick=()=>{if(isTask())return showTask();modal(list[slot][0]+' · '+list[slot][1],'<b>'+list[slot][2]+'</b><p>'+list[slot][3]+'</p><p>每一次都從原圖開始。比較拉桿只改變畫面，下載的 PNG 會保存整張成品。</p>');btn(body,'還原這款範例',()=>{if(confirm('要清除這款配方的修改嗎？')){delete store[slot];load(slot);dlg.close()}})}
 $('help').onclick=()=>{
 modal('三堂課 · 從像素到作品',`<b>01　看懂一個像素</b><p>載入灰階顯影，按執行。點照片鎖定座標，預測三個通道的平均值，再核對結果。接著讓左半張變黑白，按「成品」看全圖。</p>
-<b>02　讓位置參與運算</b><p>試著調整像素方塊的大小。再挑戰鏡中湖或光線錯位，用一小排數字解釋為什麼畫面會翻轉。</p>
+<b>02　讓位置參與運算</b><p>從三款還原挑戰選一款。先看題圖，寫下你發現的規律，再開始寫程式。卡住時一次看一條提示。</p>
 <b>03　發表你的濾鏡</b><p>自由創作一款濾鏡，套用兩張照片。替作品命名，匯出 .cpp 與成品 PNG，說明一個像素為什麼會變成那個顏色。</p>
 <b>程式小抄</b><pre>H 是高度，W 是寬度
 i 由上往下，0 到 H-1
@@ -112,12 +104,75 @@ cout &lt;&lt; R[0][0] &lt;&lt; endl;</pre>
 <p>只需寫 void filter()，可以另外寫函式。系統提供 main 與三個可用二維下標操作的色彩通道。運算會原地修改，若需要保留舊值請先備份。</p>`)
 btn(body,'從灰階開始',()=>{load(0);dlg.close()})
 }
-$('about').onclick=()=>{modal('使用說明',`<p>支援近期桌面版 Chrome、Edge。Ctrl + Enter 執行，Ctrl + Z 復原。用左右鍵調整已聚焦的比較拉桿。拖放 JPG、PNG 或 WebP 到照片區即可更換。</p><p>照片長邊最多 800 px，輸出依畫面所示尺寸。共用電腦請帶走 .cpp 並清除紀錄。匯出的檔案是濾鏡函式，需配合實驗室執行。</p><p>本機 Clang 8 / WebAssembly。僅支援部分標準函式庫，編譯上限 60 秒、執行上限 5 秒，請勿輸入私人資料或執行來路不明的程式。</p><details><summary>來源與授權</summary><pre></pre></details>`);body.querySelector('pre').textContent=boot.licenses}
+$('about').onclick=()=>{modal('使用說明',`<p>支援近期桌面版 Chrome、Edge。Ctrl + Enter 執行，Ctrl + Z 復原。用左右鍵調整已聚焦的比較拉桿。拖放 JPG、PNG 或 WebP 到照片區即可更換。</p><p>照片長邊最多 800 px，輸出依畫面所示尺寸。共用電腦請帶走 .cpp 並清除紀錄。「原始檔」可下載濾鏡函式、完整 C++ 或離線網站。</p><p>本機 Clang 8 / WebAssembly。僅支援部分標準函式庫，編譯上限 60 秒、執行上限 5 秒，請勿輸入私人資料或執行來路不明的程式。</p><details><summary>來源與授權</summary><pre></pre></details>`);body.querySelector('pre').textContent=boot.licenses}
 $('undo').onclick=()=>undo(ed)
 for(let [id,d] of [['larger',1],['smaller',-1]])$(id).onclick=()=>{$('code').style.fontSize=(editSize=Math.max(12,Math.min(25,editSize+d)))+'px';ed.requestMeasure()}
 $('blank').onclick=()=>load(6)
 function download(blob,ext){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=$('title').textContent.replace(/[\\/:*?"<>|]/g,'_')+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-$('cpp').onclick=()=>download(new Blob([code()],{type:'text/plain;charset=utf-8'}),'.cpp')
+function isTask(n=slot){return n>=3&&n<=5}
+function showTask(){
+ const n=slot,rec=list[n]
+ modal('還原挑戰 · '+rec[0],'<b>'+rec[2]+'</b><p>以湖畔木屋為題圖。點圖片放大，挑戰完成後再換自己的照片試試。</p><div class="targets"></div><div class="row" id="options"></div><div id="steps"></div>')
+ const box=body.querySelector('.targets')
+ for(let [url,name] of [[boot.pictures[0],'原圖'],[boot.targets[n-3],'目標效果']]){
+  let b=btn(box,'',()=>box.classList.toggle('large'))
+  let im=new Image();im.src=url;im.alt=name
+  let label=document.createElement('b');label.textContent=name;b.append(im,label)
+ }
+ let k=0
+ function add(){
+  let p=document.createElement('p');p.className='step';p.textContent='提示 '+(k+1)+'　'+rec[3][k++];$('steps').append(p)
+  store.hints??={};store.hints[n]=k;persist()
+  next.hidden=k===3;next.textContent='提示 '+(k+1)+' / 3'
+ }
+ const next=btn($('options'),'提示 1 / 3',add)
+ let seen=store.hints?.[n]||0;while(k<Math.min(seen,3))add()
+ btn($('options'),'換成題目原圖',()=>{dlg.close();photo(0)})
+ btn($('options'),'回編輯區',()=>dlg.close())
+}
+function fileLink(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+async function standalone(){
+ if(boot.worker){fileLink(new Blob([pristine],{type:'text/html;charset=utf-8'}),'FilterLab.html');return}
+ async function textFile(url){let r=await fetch(url);if(!r.ok)throw Error(url);return r.text()}
+ let [html,editor,studio,workerText,packed]=await Promise.all([textFile('./index.html?v=2'),textFile('./editor.js'),textFile('./studio.js?v=2'),textFile('./engine.js?v=2'),assets])
+ if(!packed||!html.includes('id="boot"'))throw Error('not ready')
+ const data={...boot,worker:workerText,pack:{}}
+ for(const [name,buf] of Object.entries(packed)){
+  const bytes=new Uint8Array(buf),pieces=[]
+  for(let i=0;i<bytes.length;i+=24576)pieces.push(btoa(String.fromCharCode(...bytes.subarray(i,i+24576))))
+  data.pack[name]=pieces.join('')
+ }
+ const start=html.indexOf('<script id="boot"')
+ if(start<0)throw Error('missing boot')
+ const safe=s=>s.replace(/<\/script/gi,'<\\/script')
+ const parts=[html.slice(0,start),'<script id="boot" type="application/json">',JSON.stringify(data).replace(/</g,'\\u003c'),'</script><script>',safe(editor),'</script><script>',safe(studio),'</script></body></html>']
+ fileLink(new Blob(parts,{type:'text/html;charset=utf-8'}),'FilterLab.html')
+}
+$('cpp').onclick=()=>{
+ modal('帶走你的程式',`<div class="downloads">
+ <button id="snippet">01　濾鏡函式 .cpp</button><p>交作業或下次匯入用。保留編輯區的程式與註解。</p>
+ <button id="source">02　完整 C++ 原始碼 .cpp</button>
+ <p id="sourceNote"></p>
+ <details id="inspect"><summary>閱讀這次編譯的完整程式</summary><pre></pre></details>
+ <details id="native"><summary>想在 Code::Blocks 套用同一張圖？</summary><p>以 C++11 或以上編譯完整程式。不附照片時會產生漸層測試圖。若要使用同一張照片，請將下方的 input.rgba 放進程式工作目錄。輸出為 filter-output.bmp，會覆蓋同名檔案。這個 BMP 預覽不保留透明度。</p><button id="raw">另存這張原圖的像素 input.rgba</button><p>這份檔案含有照片內容，請自行保管。請勿在電腦執行來源不明的程式。</p></details>
+ <button id="site">03　離線網頁原始檔 .html</button><p id="siteNote">含三款示範、挑戰題圖與編譯器，約 29 MB。用 Chrome 或 Edge 開啟即可離線操作。用文字編輯器可閱讀原始碼。檔案不含你的照片、草稿或收藏。</p></div>`)
+ $('snippet').onclick=()=>download(new Blob([code()],{type:'text/plain;charset=utf-8'}),'.cpp')
+ function refresh(){
+  if(!$('source'))return
+  $('source').disabled=$('native').hidden=$('inspect').hidden=!compiled
+  $('sourceNote').textContent=compiled?'包含你寫的函式、RGB 讀寫、範圍檢查和 main()。這份程式不含照片，不適合匯回編輯區。':'請先成功執行目前的程式，才能下載這次真正送進編譯器的內容。'
+  $('inspect').querySelector('pre').textContent=compiled||''
+ }
+ refreshDialog=refresh;refresh()
+ $('source').onclick=()=>{if(compiled)download(new Blob([compiled],{type:'text/plain;charset=utf-8'}),'-full.cpp')}
+ $('raw').onclick=()=>fileLink(new Blob([orig.data]),'input.rgba')
+ $('site').onclick=async e=>{
+  let b=e.target;b.disabled=true;b.textContent='正在整理離線檔案…'
+  try{await standalone();b.textContent='再次下載離線網頁'}catch{b.textContent='載入失敗，請等編譯器就緒後重試'}finally{b.disabled=false}
+ }
+}
 $('save').onclick=()=>{if(result)dst.toBlob(b=>download(b,'.png'))}
 function fit(){let s=$('stage'),k=Math.min(s.clientWidth/src.width,s.clientHeight/src.height);frame.style.width=src.width*k+'px';frame.style.height=src.height*k+'px'}
 new ResizeObserver(fit).observe($('stage'))
@@ -147,21 +202,24 @@ function point(e){
 }
 frame.onpointerdown=frame.onpointermove=point;frame.onlostpointercapture=frame.onpointerup=frame.onpointercancel=()=>dragging=false
 function previews(){
- let area=$('recipes');area.replaceChildren()
+ let area=$('recipes');area.replaceChildren();$('tasks').replaceChildren()
  list.slice(0,6).forEach(([name,tag],i)=>{
+ if(i>=3){
+ let b=btn($('tasks'),'',()=>{load(i);showTask()})
+ b.classList.toggle('active',slot===i)
+ b.innerHTML='<img alt=""><b>'+name+'</b><small>'+tag+'</small>'
+ b.firstChild.src=boot.targets[i-3];return
+ }
  let b=btn(area,'',()=>load(i));b.classList.toggle('active',slot===i)
  b.innerHTML='<canvas width="240" height="108"></canvas><b>'+name+'</b><small>'+tag+'</small>'
  const t=b.firstChild.getContext('2d'),w=240,h=108,k=Math.max(w/src.width,h/src.height)
  t.drawImage(src,(w-src.width*k)/2,(h-src.height*k)/2,src.width*k,src.height*k)
  const a=t.getImageData(0,0,w,h),d=a.data,o=d.slice()
  for(let j=0;j<d.length;j+=4){
- let X=j/4%w,Y=Math.floor(j/4/w),r=j+4*(w-1-2*X)
+
  if(i===0)d[j]=d[j+1]=d[j+2]=Math.floor((o[j]+o[j+1]+o[j+2])/3)
  if(i===1)for(let c=0;c<3;c++)d[j+c]=255-o[j+c]
  if(i===2){d[j]+=45;d[j+2]-=36}
- if(i===3)for(let c=0;c<3;c++)d[j+c]=o[j+c-4*(X%8+w*(Y%8))]
- if(i===4)for(let c=0;c<3;c++)d[j+c]=o[r+c]
- if(i===5)d[j]=o[r]
  }
  t.putImageData(a,0,0)
  })
@@ -187,7 +245,7 @@ $('stage').ondrop=e=>{e.preventDefault();if(e.dataTransfer.files[0])photo(e.data
 let token=0,assets,engine,first=true
 async function prepare(){
  if(boot.worker){engine=URL.createObjectURL(new Blob([boot.worker],{type:'text/javascript'}));return boot.pack}
- engine='./engine.js'
+ engine='./engine.js?v=2'
  let buffers={},done=0
  await Promise.all(Object.keys(boot.pack).map(async f=>{
  const r=await fetch('./'+f+'.bin',{cache:'force-cache'})
@@ -223,11 +281,11 @@ async function bootUp(note=''){
  worker.onmessage=({data:d})=>{
  if(id!==token)return
  clearTimeout(timer)
- if(d.ready){ready=true;update();status('編譯器就緒');if(first&&orig&&code()===list[slot][4]){first=false;execute()}return}
+ if(d.ready){ready=true;update();status('編譯器就緒');if(first&&!isTask()&&orig&&code()===list[slot][4]){first=false;execute()}return}
  if(d.running){status('執行 C++…');timer=setTimeout(()=>{bootUp();error('執行超過 5 秒，已停止。檢查迴圈和遞迴的終止條件。')},5000);return}
  busy=false;update()
  if(d.err){if(!ready)fail(d.err);else error(d.err);return}
- result=new ImageData(new Uint8ClampedArray(d.out),src.width,src.height)
+ compiled=d.source;refreshDialog();result=new ImageData(new Uint8ClampedArray(d.out),src.width,src.height)
  res.putImageData(result,0,0);frame.classList.remove('empty');read();update()
  status('完成 · '+((performance.now()-runAt)/1000).toFixed(2)+' 秒')
  if(d.output){$('jump').hidden=true;$('out').textContent=d.output;$('console').hidden=false}
@@ -245,6 +303,6 @@ function execute(){
 }
 $('run').onclick=execute
 load(slot)
-photo(0).then(()=>{if(first&&ready&&code()===list[slot][4])execute()})
+photo(0).then(()=>{if(first&&!isTask()&&ready&&code()===list[slot][4])execute()})
 bootUp()
 })()

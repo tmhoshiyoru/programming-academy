@@ -837,37 +837,124 @@ postMessage({ready:true});return
 live=false;log=output=''
 const {code,w,h,p}=d
 api.pixels=p
-await api.compileLinkRun(`#include <cstdio>
+const source=`// 玩美濾鏡。這就是實驗室送去編譯的完整程式。
+// 網頁先把照片轉成 RGBA 像素，存入 pix，再啟動 main。
+// 用 Code::Blocks 建立 C++11 以上的主控台專案也可以試跑。
+// 桌面版預設使用漸層測試圖，輸出到工作目錄的 filter-output.bmp。
+// 若要使用同一張圖，請將配套的 input.rgba 放在工作目錄。
+// 下方依濾鏡用到的功能自動加入標頭檔。
+#include <cstdio>
 ${['stack','queue','vector','algorithm','cmath','iostream'].filter(f=>new RegExp('\\b'+(f=='iostream'?'(cout|endl|cerr|iostream)':f=='algorithm'?'(sort|min|max|swap|reverse|algorithm)':f=='cmath'?'(sqrt|pow|sin|cos|floor|abs|round|cmath)':f)+'\\b').test(code)).map(f=>'#include <'+f+'>').join('\n')}
 using namespace std;
+
+// H 是列數（高度），W 是欄數（寬度），與這一次的照片相同。
 const int H=${h}, W=${w};
+// 每格依序存放紅、綠、藍與透明度，各占一個位元組。
 unsigned char pix[H][W][4];
-int clamp8(int a){return a<0?0:a>255?255:a;}
-int bad=0,bi,bj;
-struct PixelRow{
- int *data,i;
- int& operator[](int j){
- if(i<0||i>=H||j<0||j>=W){if(!bad){bad=1;bi=i;bj=j;}static int sink;return sink;}
- return data[j];}
+// 保留 0～255 之間的數，太小或太大時取最近的邊界。
+int clamp8(int a) { return a < 0 ? 0 : a > 255 ? 255 : a; }
+
+// 進階閱讀區。這兩個結構替 R[i][j]、G[i][j]、B[i][j] 檢查座標。
+int bad=0, bi=0, bj=0; // 是否越界，以及第一次越界的列、欄
+struct PixelRow {
+  int *data; // 這一列的起始位置
+  int i;     // 要讀寫的列號
+  int& operator[](int j) { // 第二個中括號給出欄號
+    if (i<0 || i>=H || j<0 || j>=W) {
+      if (!bad) { bad=1; bi=i; bj=j; } // 只記錄第一次錯誤
+      static int sink=0; // 暫時接住錯誤讀寫，避免碰到陣列外面
+      return sink;
+    }
+    return data[j]; // 傳回這一格本身，讓濾鏡可以修改它
+  }
 };
-struct Channel{
- int value[H][W];
- PixelRow operator[](int i){return {value[(i>=0&&i<H)?i:0],i};}
-}R,G,B;
+struct Channel {
+  int value[H][W]; // 一種顏色的二維陣列
+  PixelRow operator[](int i) { // 第一個中括號選列
+    return {value[(i>=0 && i<H) ? i : 0], i};
+  }
+} R, G, B; // 三個通道各自存放紅、綠、藍
+
+// 這段是你編輯的內容。#line 讓錯誤行號對應到編輯器。
 #line 1 "filter.cpp"
 ${code}
 #line 1 "lab.cpp"
-int main(){
-for(int i=0;i<H;i++)for(int j=0;j<W;j++){
-R.value[i][j]=pix[i][j][0];G.value[i][j]=pix[i][j][1];B.value[i][j]=pix[i][j][2];}
-filter();
-if(bad){fprintf(stderr,"\\nOUT_OF_FRAME %d %d\\n",bi,bj);return 0;}
-for(int i=0;i<H;i++)for(int j=0;j<W;j++){
-pix[i][j][0]=clamp8(R.value[i][j]);pix[i][j][1]=clamp8(G.value[i][j]);pix[i][j][2]=clamp8(B.value[i][j]);}
-return 0;}`)
+
+#ifndef __wasm__
+// 只有一般桌面編譯器會編譯這一段，網頁由瀏覽器負責讀寫圖片。
+bool readPixels() {
+  FILE *in=fopen("input.rgba","rb");
+  if (in) {
+    size_t count=fread(pix,1,sizeof pix,in); // 讀入四通道的原始資料
+    bool ok=count==sizeof pix && fgetc(in)==EOF;
+    fclose(in);
+    return ok;
+  }
+  // 找不到配套圖檔時，用列、欄位置產生一張漸層圖。
+  for(int i=0;i<H;i++) for(int j=0;j<W;j++) {
+    pix[i][j][0]=255*j/W; // 往右增加紅色
+    pix[i][j][1]=255*i/H; // 往下增加綠色
+    pix[i][j][2]=120;     // 固定藍色
+    pix[i][j][3]=255;     // 完全不透明
+  }
+  return true;
+}
+// BMP 檔頭的數字依低位元組到高位元組的次序寫入。
+void put32(FILE *out,unsigned n) {
+  for(int k=0;k<4;k++) fputc((n>>(8*k))&255,out);
+}
+bool writeBMP() {
+  FILE *out=fopen("filter-output.bmp","wb");
+  if (!out) return false;
+  fputs("BM",out); put32(out,54+sizeof pix); put32(out,0); put32(out,54);
+  put32(out,40); put32(out,W); put32(out,H); // 檔頭長度、寬與高
+  put32(out,1+(32u<<16)); // 一個平面，每像素 32 位元
+  for(int k=0;k<6;k++) put32(out,0); // 不壓縮、不使用色盤
+  for(int i=H-1;i>=0;i--) for(int j=0;j<W;j++) { // BMP 先寫底列
+    for(int c=2;c>=0;c--) fputc(pix[i][j][c],out); // 藍、綠、紅
+    fputc(255,out); // 桌面 BMP 預覽使用不透明底
+  }
+  bool ok=!ferror(out);
+  return fclose(out)==0 && ok;
+}
+#endif
+
+int main() {
+#ifndef __wasm__
+  if (!readPixels()) { puts("Check input.rgba size."); return 1; }
+#endif
+  // 步驟一。把原圖拆成三張色彩表，透明度留在 pix。
+  for (int i=0; i<H; i++) {
+    for (int j=0; j<W; j++) {
+      R.value[i][j]=pix[i][j][0]; // 讀取紅色
+      G.value[i][j]=pix[i][j][1]; // 讀取綠色
+      B.value[i][j]=pix[i][j][2]; // 讀取藍色
+    }
+  }
+  filter(); // 步驟二。執行你寫的濾鏡
+  if (bad) { // 座標錯誤時回報位置，停止輸出
+    fprintf(stderr,"\\nOUT_OF_FRAME %d %d\\n",bi,bj);
+    return 0;
+  }
+  // 步驟三。把每個通道調回合法範圍，寫回成品。
+  for (int i=0; i<H; i++) {
+    for (int j=0; j<W; j++) {
+      pix[i][j][0]=clamp8(R.value[i][j]); // 寫回紅色
+      pix[i][j][1]=clamp8(G.value[i][j]); // 寫回綠色
+      pix[i][j][2]=clamp8(B.value[i][j]); // 寫回藍色
+    }
+  }
+#ifndef __wasm__
+  if (!writeBMP()) { puts("Cannot write BMP."); return 2; }
+  puts("Saved filter-output.bmp");
+#endif
+  return 0; // 網頁此時取回 pix，畫到右邊的畫布
+}
+`
+await api.compileLinkRun(source)
 let bad=output.match(/OUT_OF_FRAME (-?\d+) (-?\d+)/)
 if(bad)throw Error('像素 ['+bad[1]+']['+bad[2]+'] 超出圖片。i 可用 0～'+(h-1)+'，j 可用 0～'+(w-1)+'。檢查迴圈的 < 和 <=。')
-postMessage({out:api.pixels,output:strip(output).trim()})
+postMessage({out:api.pixels,source,output:strip(output).trim()})
 }catch(e){
 const detail=strip(log)
 let at=detail.indexOf('filter.cpp:')
