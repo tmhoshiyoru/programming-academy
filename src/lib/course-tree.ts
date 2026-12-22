@@ -2,7 +2,7 @@ import { chapterFolderId, isFolderHidden, type ChapterSetting, type CourseSettin
 import { contentTypeIcon, contentTypes, type ContentType } from './content-types';
 import { siteUrl } from './site-url';
 
-export type CourseTreeNode = { key: string; label: string; href: string; order: number; type?: ContentType; supplementary?: boolean; summary?: string; children: CourseTreeNode[] };
+export type CourseTreeNode = { key: string; label: string; href: string; order: number; directLabel?: string; type?: ContentType; supplementary?: boolean; summary?: string; children: CourseTreeNode[] };
 
 function prefixOrder(value: string) {
   const match = value.match(/^(\d+)-/);
@@ -85,11 +85,22 @@ export function buildCourseTree(
       children: [],
     });
   }
+  const challenge = roots.find(node => node.key.toLowerCase() === 'apcs練習網互動平台/09-apcs命題挑戰');
+  if (challenge) {
+    roots.push({
+      key: courseRoot + '/filter-lab',
+      label: 'Ch.7.5.b｜玩美濾鏡專題',
+      href: siteUrl('/filter-lab/'),
+      order: challenge.order + 0.5,
+      directLabel: '進入濾鏡實作',
+      children: [],
+    });
+  }
   return roots;
 }
 
 export function chapterNodes(nodes: CourseTreeNode[]): CourseTreeNode[] {
-  return nodes.filter(node => !node.type).flatMap(node => [node, ...chapterNodes(node.children)]);
+  return nodes.filter(node => !node.type && !node.directLabel).flatMap(node => [node, ...chapterNodes(node.children)]);
 }
 
 export function countChapterLessons(node: CourseTreeNode): number {
@@ -113,6 +124,9 @@ export function renderCourseTree(nodes: CourseTreeNode[], currentHref?: string, 
     if (node.type) {
       const active = node.href === currentHref;
       return `<li class="tree-page"><a class="tree-lesson content-kind-${node.type}${node.supplementary ? ' is-supplementary' : ''}" href="${escapeHtml(node.href)}"${active ? ' aria-current="page"' : ''}><span class="tree-type-icon" title="${contentTypes[node.type].label}">${contentTypeIcon(node.type)}</span><span>${label}${node.supplementary ? '<small class="tree-supplementary-label">補充教材</small>' : ''}</span></a></li>`;
+    }
+    if (node.directLabel) {
+      return `<li class="tree-page"><a class="tree-chapter-link" href="${escapeHtml(node.href)}">${label}</a></li>`;
     }
     const open = depth === 0 || currentHref?.startsWith(node.href) ? ' open' : '';
     const active = currentHref === node.href;
