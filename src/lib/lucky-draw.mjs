@@ -36,3 +36,44 @@ export function dealSticks(pool, slots = 7) {
   }
   return deck.slice(0, count);
 }
+
+// Bearing is lateral travel per unit of forward travel. A faster release
+// reduces time of flight, so the gravitational drop scales with time².
+export function dartLanding(bearing, power) {
+  const flight = 1 / Math.sqrt(Math.max(.25, power));
+  const x = bearing*260;
+  const y = 170*(flight*flight-1);
+  // Stop misses on the surround for visibility. The scoring radius ends at 120.
+  const scale = Math.min(1, 142/(Math.hypot(x,y)||1));
+  return { x:x*scale, y:y*scale, power, bearing };
+}
+
+// Only the release stroke matters. Ignore time spent waiting before moving.
+// Use event timestamps and fractions of the rendered dartboard, not frame count.
+export function readFlick(samples, releasedAt, diameter) {
+  const last = samples.at(-1);
+  if (!last || samples.length<2 || releasedAt-last.t>140 || diameter<=0) return null;
+  let first = last;
+  const cutoff = last.t-125;
+  for(let i=samples.length-2;i>=0;i--){
+    const prev=samples[i];
+    const dt=first.t-prev.t;
+    if(dt>140 && i>0) break;
+    if(prev.t<cutoff || (i===0 && dt>55)){
+      // The first gap can include a held button. Estimate its moving part.
+      const next=samples[i+2];
+      const delta=next ? Math.max(8,Math.min(40,next.t-first.t)) : Math.min(dt,125);
+      const start=i===0 && dt>55 ? first.t-delta : prev.t;
+      const t=Math.max(cutoff,start);
+      const part=(first.t-t)/Math.max(1,first.t-start);
+      first={x:first.x+(prev.x-first.x)*part,y:first.y+(prev.y-first.y)*part,t};
+      break;
+    }
+    first=prev;
+  }
+  const dx=last.x-first.x, up=first.y-last.y;
+  if(up<Math.max(12,diameter*.055))return null;
+  const ms=Math.max(20,last.t-first.t)+Math.max(0,releasedAt-last.t-34);
+  const power=up*1000/(ms*diameter*2.4);
+  return dartLanding(dx/up,power);
+}

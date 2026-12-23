@@ -111,9 +111,10 @@ const games = [
           <LuckyArcade />
           <button id="reveal" hidden aria-label="收起本次結果">
             <span class="prize">
+              <img class="ticket-art" src={siteUrl('/lucky-lab/ticket.webp')} alt="" loading="eager" draggable="false" />
               <span id="prize-label"></span>
               <strong id="winner"></strong>
-              <span class="prize-tail">✦　LUCKY LAB　✦</span>
+              <span class="prize-tail">LUCKY LAB</span>
             </span>
           </button>
           <div id="confetti" aria-hidden="true"></div>

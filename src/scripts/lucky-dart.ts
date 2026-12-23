@@ -10,7 +10,7 @@ const layer = dart.querySelector<HTMLCanvasElement>('canvas')!;
 const badge = dart.querySelector<HTMLElement>('.hit-label')!;
 const ctx=layer.getContext('2d')!;
 let span=300, scale=1, raf=0, aim={x:0,y:0}, active=false;
-let hand=0, grasp=false;
+let hand=0, grasp=false, gravity=79;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 
 function path(d:string, fill:string|CanvasGradient, stroke?:string, width=1) {
@@ -94,7 +94,7 @@ function render(t=-1,hit=-1,wind=hand){
   const y0=59+aim.y*.1+wind*23+30*clamp((aim.x-40)/50)*clamp(aim.y/46);
   const release=t>=0;
   const u=release?t:0;
-  const arc=79+Math.max(0,aim.y)*.68;
+  const arc=gravity;
   function position(f:number){
     const depth=.29+.71*f;
     return {x:((1-f)*x0*.29+aim.x*f)/depth,
@@ -144,8 +144,6 @@ function render(t=-1,hit=-1,wind=hand){
 
 export function sight(point:Aim){
   aim={...point};
-  board.style.setProperty('--x',50+aim.x/3+'%');
-  board.style.setProperty('--y',50+aim.y/3+'%');
   if(!active)render();
 }
 export function cock(on:boolean){
@@ -163,31 +161,34 @@ export function cock(on:boolean){
   raf=requestAnimationFrame(prepare);
 }
 
-export function throwDart(points:number, cue:(hit:boolean)=>void){
+export function throwDart(points:number, cue:(hit:boolean)=>void,power:number,manual:boolean){
   active=true;grasp=false;dart.classList.remove('poised');
   cancelAnimationFrame(raf);
-  const from=hand,windup=from>.88?90:320,release=windup+132,impact=release+450;
+  const from=hand,windup=manual?Math.round(105*(1-hand)):320;
+  const travel=Math.max(260,Math.min(690,450/Math.sqrt(power)));
+  gravity=79*(travel/450)**2;
+  const release=windup+110,impact=release+travel;
   const start=performance.now();
   let fired=false,landed=false;
   camera.style.transformOrigin='calc(50% + '+aim.x/300*board.offsetWidth+'px) calc(50% + '+aim.y/300*board.offsetHeight+'px)';
-  badge.textContent=(points===50?'正中紅心！ ':points===25?'外紅心！ ':'')+points+' 分';
+  badge.textContent=(points===50?'正中紅心！ ':points===25?'外紅心！ ':points===0?'脫靶！ ':'')+points+' 分';
   badge.style.left=aim.x>0?'23%':'77%';
   badge.style.top=aim.y<-65?'71%':'25%';
   function animate(now:number){
     const ms=Math.max(0,now-start);
     if(ms<windup) render(-1,-1,from+(1-from)*ease(ms/windup));
-    else if(ms<release)render(-1,-1,1-2*((ms-windup)/132)**2);
+    else if(ms<release)render(-1,-1,1-2*((ms-windup)/110)**2);
     else {
       if(!fired){cue(false);fired=true;}
       const hit=ms-impact;
       if(hit>=0&&!landed){landed=true;cue(true);dart.classList.add('landed');}
-      const push=ease(clamp((ms-release)/575));
+      const push=ease(clamp((ms-release)/(travel+125)));
       const zoom=1+.24*push;
       const panX=-aim.x*push*board.offsetWidth/1250;
       const panY=-aim.y*push*board.offsetHeight/1250;
       const recoil=hit<0?0:Math.sin(hit/13)*3*Math.exp(-hit/70);
       camera.style.transform='translate('+panX+'px,'+(panY+recoil)+'px) scale('+zoom+')';
-      render(clamp((ms-release)/450),hit,-1);
+      render(clamp((ms-release)/travel),hit,-1);
     }
     if(ms<impact+615)raf=requestAnimationFrame(animate);
   }

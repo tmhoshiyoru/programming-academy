@@ -3,7 +3,7 @@ import { dartNumbers } from '../lib/lucky-draw.mjs';
 const polar = (r:number, a:number) => [150+r*Math.sin(a*Math.PI/10),150-r*Math.cos(a*Math.PI/10)].join(',');
 const rings = [120,111,76,67,17];
 ---
-<button id="dart" class="art" hidden aria-label="按住瞄準，鬆手投鏢。也可以用方向鍵瞄準，按空白鍵投鏢。">
+<button id="dart" class="art" hidden aria-label="按住往上甩，移動中放手。鍵盤用左右鍵調整方向，按住空白鍵蓄力後放開。">
   <span class="range-view">
     <span class="target">
       <svg viewBox="0 0 300 300" aria-hidden="true">
@@ -38,9 +38,11 @@ const rings = [120,111,76,67,17];
         {[...rings,8].map(r=><circle cx="150" cy="150" r={r} fill="none" stroke="url(#d-brass)" stroke-width={r<=17?1.4:.85}/>)}
         {dartNumbers.map((_,i)=><path d={'M'+polar(17,i+.5)+'L'+polar(120,i+.5)} stroke="#ffedbc" stroke-width=".6"/>)}
       </svg>
-      <span class="reticle"></span>
+
     </span>
     <canvas class="flight-view" aria-hidden="true"></canvas>
   </span>
+  <span class="flick-guide" hidden aria-hidden="true"></span>
+  <span class="speed-gauge" aria-hidden="true"><span></span><i></i></span>
   <span class="hit-label" aria-hidden="true"></span>
 </button>

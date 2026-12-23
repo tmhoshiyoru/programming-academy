@@ -1,6 +1,8 @@
-import { cock, sight, throwDart } from './lucky-dart';
+import { sizeTicket } from './lucky-ticket';
+import { bindFlick, displayPower } from './lucky-flick';
+import { sight, throwDart } from './lucky-dart';
 import { bindSticks, cancelStick, fillBox, takeStick } from './lucky-box';
-import { indexFor, parseList, parseTasks, dartScore } from '../lib/lucky-draw.mjs';
+import { indexFor, parseList, parseTasks, dartScore, dartLanding } from '../lib/lucky-draw.mjs';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const buttons = (selector: string) => Array.from(document.querySelectorAll<HTMLButtonElement>(selector));
@@ -22,7 +24,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const games = {
   box: ['隨機抽一支','挑一支喜歡的籤，按住往上拉，亮起時鬆手。'],
   wheel: ['轉動轉盤','轉一圈，看看金色轉盤會停在哪一格。'],
-  dart: ['投出飛鏢','按住瞄準、鬆手投鏢。分數不影響抽籤。'],
+  dart: ['自動投一鏢','按住往上甩，移動中放手。脫靶也會抽籤。'],
   pop: ['隨機戳一顆','挑一顆氣球，點一下戳破它！'],
   gacha: ['扭一顆蛋','點一下旋鈕，看看誰藏在扭蛋裡。'],
   cards: ['隨機翻一張','挑一張幸運牌，點一下翻面。']
@@ -40,7 +42,7 @@ let finishWait: (() => void) | undefined;
 let nextTick: number | undefined;
 let soundOn = false;
 let audio: AudioContext | undefined;
-let shot = {x: 0, y: 0, aimed: false};
+
 
 function say(text: string, error = false) {
   status.textContent = text;
@@ -201,12 +203,11 @@ for (const b of buttons('[data-mode]')) b.onclick=()=>{
 };
 for (const b of buttons('[data-game]')) b.onclick=()=>{
   if (busy) return;
-  cancelAim();
   game=b.dataset.game as Game;
   for (const item of buttons('[data-game]')) pressed(item,item===b);
   for (const id of Object.keys(games)) el(id).hidden=id!==game;
   theater.dataset.scene=game;
-  if(game==='dart'){aim(0,0);shot.aimed=false;}
+  if(game==='dart')sight({x:0,y:0});
   hideResult(); paintWheel(); update(); hint();
 };
 function replaceList(value: string){
@@ -248,11 +249,6 @@ document.addEventListener('keydown',event=>{
 });
 result.onclick=()=>{ if(!busy){hideResult();paintWheel();hint();} };
 
-function aim(x:number,y:number) {
-  const distance=Math.hypot(x,y), scale=Math.min(1,119.9/(distance||1));
-  shot={x:x*scale,y:y*scale,aimed:true};
-  sight(shot);
-}
 function dartSound(hit:boolean) {
   if(!soundOn||!audio)return;
   const t=audio.currentTime;
@@ -270,43 +266,8 @@ function dartSound(hit:boolean) {
   source.connect(band).connect(gain).connect(audio.destination);source.start();
   if(hit){beep(126,.18);beep(82,.2,.018);}
 }
-function aimAt(event:MouseEvent){
-  const rect=el('dart').querySelector('.target')!.getBoundingClientRect();
-  aim((event.clientX-rect.left)/rect.width*300-150,(event.clientY-rect.top)/rect.height*300-150);
-}
 const dartButton=el<HTMLButtonElement>('dart');
-let pointer:number|undefined;
-function cancelAim(){
-  if(pointer===undefined)return;
-  const id=pointer;pointer=undefined;
-  if(dartButton.hasPointerCapture(id))dartButton.releasePointerCapture(id);
-  cock(false);
-}
-dartButton.onpointerdown=e=>{
-  if(busy||!e.isPrimary||e.button!==0||pointer!==undefined)return;
-  pointer=e.pointerId;
-  dartButton.setPointerCapture(pointer);
-  aimAt(e);cock(true);
-};
-dartButton.onpointermove=e=>{
-  if(!busy && (e.pointerId===pointer || (pointer===undefined&&e.pointerType==='mouse')))aimAt(e);
-};
-dartButton.onpointerup=e=>{
-  if(busy||e.pointerId!==pointer)return;
-  aimAt(e);cancelAim();void draw();
-};
-dartButton.onlostpointercapture=dartButton.onpointercancel=e=>{if(e.pointerId===pointer)cancelAim();};
-dartButton.oncontextmenu=e=>e.preventDefault();
-window.addEventListener('blur',cancelAim);
-window.addEventListener('keydown',e=>{if(e.key==='Escape')cancelAim();});
-el('dart').onkeydown=event=>{
-  if(!busy && event.key.startsWith('Arrow')){
-    event.preventDefault();
-    aim(shot.x+(event.key==='ArrowRight'?4:event.key==='ArrowLeft'?-4:0),
-        shot.y+(event.key==='ArrowDown'?4:event.key==='ArrowUp'?-4:0));
-  }
-};
-el('dart').onclick=event=>{if(!busy && event.detail===0 && pointer===undefined)void draw();};
+const flicking=bindFlick(shot=>{void draw(undefined,false,shot);},say,hint);
 const holding = bindSticks(
   () => {
     if(busy || game!=='box' || !result.hidden) return false;
@@ -321,7 +282,7 @@ const holding = bindSticks(
 );
 for(const b of buttons('#wheel,#gacha,.pick-card,.balloon')) b.onclick=()=>void draw(b);
 action.onclick=()=>{
-  if(holding()||pointer!==undefined)return;
+  if(holding()||flicking())return;
   if(busy){ skip=true;finishWait?.();return; }
   if(history.length && done()){ restart.click();return; }
   void draw();
@@ -347,13 +308,13 @@ function record(item:RecordItem) {
 function show(item:RecordItem){
   el('prize-label').textContent=[item.job || '第 '+history.length+' 籤',item.extra].filter(Boolean).join('　');
   el('winner').textContent=item.name;
-  el('winner').classList.toggle('long',Array.from(item.name).length>8);
   result.hidden=false;
+  sizeTicket();
   confetti();beep(523,.17);beep(659,.18,.09);beep(784,.37,.19);
   say([item.job,item.name,item.extra].filter(Boolean).join(' · ')+(done()?'　這輪抽完了！':'　點籤收起，或繼續抽。'));
 }
 
-async function draw(picked?:HTMLButtonElement, pulled=false){
+async function draw(picked?:HTMLButtonElement, pulled=false, gesture?:ReturnType<typeof dartLanding>){
   if(busy)return;
   if(done() && history.length){restart.click();return;}
   if(!history.length && game!=='box')readInputs();
@@ -389,15 +350,15 @@ async function draw(picked?:HTMLButtonElement, pulled=false){
           target=(i===0&&picked)||choices[indexFor(choices.length)];
           if(game==='cards')item.extra=target.dataset.symbol+'牌';
         }
+        let flight:ReturnType<typeof throwDart>|undefined;
         if(game==='dart'){
-          if(!shot.aimed||i>0){
-            const angle=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*119;
-            aim(r*Math.cos(angle),r*Math.sin(angle));
-          }
-          item.extra=dartScore(shot.x,shot.y)+' 分';
-          shot.aimed=false;
+          const shot=i===0 && gesture ? gesture : dartLanding((Math.random()-.5)*.74,.68+Math.random()*.92);
+          const points=dartScore(shot.x,shot.y);
+          sight(shot);
+          displayPower(shot.power,shot.bearing);
+          item.extra=(points===0?'脫靶　':'')+points+' 分';
+          if(!reduced.matches)flight=throwDart(points,dartSound,shot.power,!!gesture && i===0);
         }
-        const flight=game==='dart'&&!reduced.matches?throwDart(dartScore(shot.x,shot.y),dartSound):undefined;
         const ms={box:i===0&&pulled?480:1020,wheel:2950,dart:flight?.duration??0,pop:805,gacha:1640,cards:1120}[game];
         let spin:Animation|undefined;
         if(game==='wheel'){

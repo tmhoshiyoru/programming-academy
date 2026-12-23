@@ -39,3 +39,26 @@ test('each visible stick represents a different name without consuming the list'
     assert.deepEqual(people, original);
   }
 });
+
+import { readFlick, dartLanding } from '../src/lib/lucky-draw.mjs';
+test('a tap, reverse gesture, small jitter or letting go after stopping never fires',()=>{
+  for(const [dx,dy,at] of [[0,0,100],[30,5,100],[4,-3,100],[80,0,100],[0,-90,260]]){
+    assert.equal(readFlick([{x:0,y:0,t:0},{x:dx,y:dy,t:100}],at,300),null);
+  }
+});
+test('identical endpoints with different speeds land low, high or off the board',()=>{
+  const up=ms=>readFlick(Array.from({length:9},(_,i)=>({x:100,y:200-i*9,t:i*ms/8})),ms,300);
+  assert.equal(dartScore(up(100).x,up(100).y),50);
+  assert.ok(up(150).y>0 && up(80).y<0);
+  assert.ok(up(220).y>120 && up(25).y< -120);
+  assert.equal(dartScore(0,up(220).y),0);
+  assert.ok(dartLanding(-.2,1).x<0 && dartLanding(.2,1).x>0);
+});
+test('flick uses final stroke, independent of initial hold, position and screen size',()=>{
+  const samples=[{x:0,y:0,t:0},{x:100,y:400,t:400},{x:100,y:400,t:700},{x:106,y:380,t:720},{x:112,y:360,t:740},{x:118,y:340,t:760}];
+  const a=readFlick(samples,760,300);
+  const b=readFlick(samples.map(s=>({...s,x:s.x*2+20,y:s.y*2-9})),760,600);
+  assert.deepEqual(a,b);assert.ok(a.x>0);
+  const mid=Array.from({length:7},(_,i)=>({x:0,y:-12*i,t:i*20+(i?500:0)}));
+  assert.deepEqual(readFlick(mid,625,300),readFlick(mid.map((s,i)=>({...s,t:20*i})),125,300));
+});

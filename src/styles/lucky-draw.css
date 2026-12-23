@@ -105,13 +105,7 @@ main:has(.luck-app) { margin:0 auto; width:min(1160px,95%) }
 #draw-now span[aria-hidden] { font-size:.9em; color:#98512e }
 #draw-now:active { transform:translateY(3px) }
 #reveal { position:absolute; inset:0; z-index:2; display:grid; place-items:center; width:100%; padding:8px; background:radial-gradient(ellipse,#181231f5 15%,#181231aa,transparent 72%) }
-.prize { display:grid; justify-items:center; min-width:min(84%,320px); max-width:95%; padding:1rem 1.9rem; background:#fff1cc; border:4px solid #ffbf54; border-radius:1rem; outline:2px dashed #e68f57; outline-offset:-11px; color:#442452; box-shadow:0 9px 0 #da6c55,0 17px 50px #130d4099; animation:unfold .4s cubic-bezier(.18,.82,.32,1.35) }
 @keyframes unfold { from { transform:scale(.22) rotate(-10deg); opacity:.2 } }
-#prize-label,#winner { overflow-wrap:anywhere; white-space:pre-wrap; max-width:100%; min-width:0 }
-#prize-label { font-size:1rem; color:#a74443; max-height:3.2em; overflow:auto }
-#winner { font-size:clamp(1.9rem,4.6vw,4.2rem); line-height:1.32; padding:.26em 0; overflow:auto; max-height:2.96em }
-#winner.long { font-size:1.36rem; max-height:5em }
-.prize-tail { font-size:.67rem; color:#93524c; letter-spacing:.2em }
 #confetti { position:absolute; inset:0; pointer-events:none; z-index:3; overflow:hidden }
 #confetti i { position:absolute; width:8px; height:14px; border-radius:2px }
 .ledger { margin-top:1rem; padding:1rem 1.2rem }
@@ -132,7 +126,6 @@ body:has(.projecting) { overflow:hidden }
 .projecting .play-grid { display:block }
 .projecting .arena { min-height:100dvh; border-radius:0 }
 .projecting .scene { height:52vh }
-.projecting #winner:not(.long) { font-size:clamp(2rem,8vw,6rem) }
 .projecting .controller { padding-bottom:max(1.5rem,env(safe-area-inset-bottom)) }
 @media(max-width:850px){
   .play-grid { grid-template-columns:1fr }
@@ -161,7 +154,6 @@ body:has(.projecting) { overflow:hidden }
   .games svg { width:.91rem; height:.91rem }
   .stage-tools { left:.8rem; right:.8rem; top:.52rem }
   .controller { padding-bottom:1.1rem }
-  .prize { padding:1rem 1.17rem }
   .roster textarea,.roster input[type=number] { font-size:16px }
   .scene:has(#wheel:not([hidden])) { height: min(85vw,340px) }
   #draw-status { font-size:.78rem }
@@ -186,15 +178,10 @@ body:has(.projecting) { overflow:hidden }
 @keyframes turn { to { transform:rotate(360deg) } }
 @keyframes toss { to { transform:translate(18px,-106px) rotate(calc(var(--a) + 140deg)) } }
 @keyframes drop { 0% { transform:translateY(-80px) scale(.3); opacity:0 } 60% { transform:translateY(2px); opacity:1 } 80% { transform:translateY(-24px) } 100% { opacity:1 } }
-#dart { cursor:crosshair; touch-action:none; overflow:hidden; -webkit-touch-callout:none }
+#dart { cursor:grab; touch-action:none; overflow:hidden; -webkit-touch-callout:none }
 .range-view,.flight-view { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:grid; place-items:center }
 .target { position:absolute; height:min(94%,490px,88vw); aspect-ratio:1 }
 .target svg { width:100%; height:100%; filter:drop-shadow(0 5px 0 #6b2a18) drop-shadow(0 8px 9px #09072499) }
-.reticle { z-index:1; position:absolute; left:var(--x,50%); top:var(--y,50%); pointer-events:none; width:11%; aspect-ratio:1; border:2px solid white; box-shadow:0 0 0 1px #331b27,inset 0 0 0 1px #351428; border-radius:50%; transform:translate(-50%,-50%); display:grid; place-items:center }
-.reticle::before,.reticle::after { content:''; position:absolute; height:152%; width:2px; background:linear-gradient(white 28%,transparent 28% 72%,white 72%); filter:drop-shadow(1px 1px 1px #291123) }
-.reticle::after { transform:rotate(90deg) }
-#dart.poised .reticle { box-shadow:0 0 14px #ffeb6f,0 0 0 2px #db6320; background:#ffbd3229 }
-#dart.playing .reticle { visibility:hidden }
 .hit-label { z-index:1; position:absolute; top:27%; display:none; background:linear-gradient(#761c38,#3b1635); border:2px solid #ffc660; color:#fff0b4; padding:.25em .68em; border-radius:.5em; box-shadow:0 4px 0 #7f3917,0 0 23px #ffcf5677; font-size:clamp(1rem,3cqw,1.9rem); text-shadow:0 2px #6e2414; font-weight:900; transform:translate(-50%,-50%) rotate(-6deg); white-space:nowrap }
 .landed .hit-label { display:block; animation:score-in .28s cubic-bezier(.18,.64,.31,1.65) both }
 @keyframes score-in { from { scale:.35; opacity:.1 } }
@@ -239,7 +226,6 @@ body:has(.projecting) { overflow:hidden }
   .projecting .scene { height:48vh }
   .projecting .theater { scroll-margin-top:0 }
   .games button { font-weight:700 }
-  .prize { max-width:100% }
 }
 
 /* Keep the stage controls reachable on landscape phones. */
@@ -254,9 +240,6 @@ body:has(.projecting) { overflow:hidden }
   .controller,.projecting .controller { display:flex; align-items:center; justify-content:center; gap:.65rem; padding:.25rem .7rem .82rem }
   #draw-status { margin:0; font-size:.76rem; max-width:55%; max-height:3.1em }
   #draw-now { width:auto; min-width:34%; margin:0; gap:.42rem; padding:.36rem .7rem; font-size:.92rem }
-  .prize { padding:.7rem 1rem }
-  .projecting #winner:not(.long) { font-size:min(10vh,3rem) }
-  #winner.long { font-size:1rem; max-height:3em }
 }
 
 /* Twilight fairground. Keep the painted counter and moving sticks in the same coordinate space. */
@@ -365,13 +348,6 @@ body {
 }
 .theater:has(.grabbing) #draw-now { transition:none; background:linear-gradient(90deg,#9df7d6 calc(var(--progress,0) * 100%),#ffcd73 0) }
 .theater:has(.ready) #draw-now { background:#b6f6db; box-shadow:0 0 24px #ffc54880 }
-.prize {
-  border-radius:.9rem; background:radial-gradient(ellipse at center,#fff9dc,#ffe7ad 84%,#efb759);
-  border:3px solid #f4bf63; outline:1px solid #ba7139; outline-offset:-7px;
-  box-shadow:0 5px 0 #a45235,0 17px 45px #100925af;
-}
-.prize::before { content:"✦"; color:#a86a28; position:absolute; top:-.85rem; background:#431f44; border:2px solid #eabe71; border-radius:50%; width:1.7rem; font-size:1rem; box-shadow:0 0 12px #fff3b396 }
-.prize { position:relative; padding-top:1.35rem }
 #reveal { background:radial-gradient(ellipse,#130e29dc,#170f3277 75%,transparent); backdrop-filter:blur(2px) }
 #box .lot:focus-visible { outline:none }
 @media(max-width:850px) {
@@ -419,3 +395,41 @@ body {
 #box .bamboo::after { content:""; pointer-events:none; position:absolute; inset:0; background:linear-gradient(120deg,transparent 37%,#fffada96 50%,transparent 63%) 90% 0/500% 100% }
 #box .lot.ready .bamboo::after,#box .lot.drawn .bamboo::after { animation:gold-flash .65s ease-out both }
 @keyframes gold-flash { to { background-position:0 0 } }
+
+#dart.poised { cursor:grabbing }
+.flick-guide { position:absolute; height:4px; pointer-events:none; border-radius:2px; background:linear-gradient(90deg,#ffce5300,#ffeeb0); transform-origin:0 50%; filter:drop-shadow(0 0 4px #9e4100) }
+.flick-guide::after { content:""; position:absolute; right:0; top:-5px; width:14px; height:14px; border-top:4px solid #fff6cb; border-right:4px solid #fff6cb; transform:rotate(45deg) }
+.speed-gauge { position:absolute; bottom:6%; left:3%; width:clamp(106px,21%,176px); display:none; border-radius:.7rem; border:1px solid #d39b54; background:#151332ed; padding:.4rem .75rem .78rem; color:#ffecb0; font-variant-numeric:tabular-nums; pointer-events:none }
+#dart.poised .speed-gauge,#dart.playing .speed-gauge { display:grid; gap:.26rem }
+.speed-gauge i { position:relative; height:6px; border-radius:8px; background:linear-gradient(to right,#72afff,#89e9b5 44% 56%,#fc7766) }
+.speed-gauge i::after { content:""; position:absolute; left:calc(100% * var(--power,0)); top:-4px; width:4px; height:14px; background:white; border-radius:3px; box-shadow:0 0 0 1px #352241; transform:translateX(-50%) }
+#reveal { container-type:size; height:100%; padding:0; text-align:center }
+#reveal:hover:not(:disabled) { filter:none }
+.prize {
+  width:min(97cqw,335cqh,1120px);
+  height:min(86cqh,clamp(124px,28cqw,306px));
+  container-type:size;
+  position:relative;
+  filter:drop-shadow(0 5px 1px #551d20) drop-shadow(0 10px 22px #13071bbb);
+  animation:unfold .4s cubic-bezier(.18,.82,.32,1.25);
+}
+.prize::before { content:""; position:absolute; inset:4% 2%; background:#ffedca; border:2px solid #cf9b49; border-radius:6% / 18% }
+.ticket-art { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none }
+#prize-label,#winner {
+  position:absolute; min-width:0; left:15%; width:70%; display:flex; flex-direction:column;
+  justify-content:safe center; text-align:center; align-items:stretch;
+  line-height:1.18; overflow-y:auto; overflow-x:hidden; overflow-wrap:anywhere;
+  scrollbar-width:thin; scrollbar-color:#a87945 transparent; white-space:pre;
+}
+#prize-label { top:12.5%; height:14%; color:#932e2d; font-weight:800; letter-spacing:.055em }
+#winner { top:26%; height:50%; color:#421f39; font-weight:900; letter-spacing:.028em; text-shadow:0 1px #fff7dc }
+.prize-tail {
+  position:absolute; top:75%; left:20%; width:60%; height:13%;
+  display:flex; align-items:center; justify-content:center; gap:.9em;
+  color:#935031; letter-spacing:.23em; font:800 clamp(9px,5.9cqh,16px)/1 system-ui,sans-serif;
+}
+.prize-tail::before,.prize-tail::after { content:""; height:1px; width:19%; background:linear-gradient(90deg,transparent,#b67931) }
+.prize-tail::after { transform:scaleX(-1) }
+
+#reveal .prize:has(.multiline) .prize-tail { display:none }
+#reveal .prize:has(.multiline) #winner { height:61%; }
