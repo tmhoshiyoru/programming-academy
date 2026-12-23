@@ -177,25 +177,27 @@ body:has(.projecting) { overflow:hidden }
 .games button { padding:.45rem .1rem }
 .machine { position:absolute; inset:0; width:100%; height:100%; filter:drop-shadow(0 8px 10px #160c4055) }
 .pod { transform:rotate(var(--a)) }
-.knob { transform-origin:141px 258px; transition:transform .25s }
+.knob { transform-origin:478px 934px; transition:transform .25s }
 #gacha:hover .knob { transform:rotate(20deg) }
 .drop { opacity:0 }
 #gacha.playing .drop { animation:drop .55s .67s both }
 #gacha.playing .knob { animation:turn .7s both }
 #gacha.playing .pod { animation:toss .42s var(--d) infinite alternate }
 @keyframes turn { to { transform:rotate(360deg) } }
-@keyframes toss { to { transform:translate(8px,-42px) rotate(calc(var(--a) + 140deg)) } }
-@keyframes drop { 0% { transform:translateY(-22px) scale(.3); opacity:0 } 60% { transform:translateY(2px); opacity:1 } 80% { transform:translateY(-7px) } 100% { opacity:1 } }
-#dart { cursor:crosshair }
-.target { position:absolute; width:min(94%,380px); height:auto; aspect-ratio:1; display:grid; place-items:center; filter:drop-shadow(0 8px 0 #25164d) }
-.target>svg:first-child { width:100%; height:100% }
-.reticle,.missile { position:absolute; left:var(--x,50%); top:var(--y,50%); pointer-events:none }
-.reticle { width:12%; aspect-ratio:1; border:3px solid white; box-shadow:0 0 0 2px #3c204a,inset 0 0 0 2px #3c204a; border-radius:50%; transform:translate(-50%,-50%); display:grid; place-items:center }
-.reticle::before { content:''; width:6px; height:6px; background:white; box-shadow:0 0 0 2px #341936; border-radius:50% }
-.missile { width:36%; transform-origin:0 100%; transform:translateY(-100%); opacity:0 }
-#dart.playing .missile { animation:fly .42s ease-in both; opacity:1 }
+@keyframes toss { to { transform:translate(18px,-106px) rotate(calc(var(--a) + 140deg)) } }
+@keyframes drop { 0% { transform:translateY(-80px) scale(.3); opacity:0 } 60% { transform:translateY(2px); opacity:1 } 80% { transform:translateY(-24px) } 100% { opacity:1 } }
+#dart { cursor:crosshair; touch-action:none; overflow:hidden; -webkit-touch-callout:none }
+.range-view,.flight-view { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:grid; place-items:center }
+.target { position:absolute; height:min(94%,490px,88vw); aspect-ratio:1 }
+.target svg { width:100%; height:100%; filter:drop-shadow(0 5px 0 #6b2a18) drop-shadow(0 8px 9px #09072499) }
+.reticle { z-index:1; position:absolute; left:var(--x,50%); top:var(--y,50%); pointer-events:none; width:11%; aspect-ratio:1; border:2px solid white; box-shadow:0 0 0 1px #331b27,inset 0 0 0 1px #351428; border-radius:50%; transform:translate(-50%,-50%); display:grid; place-items:center }
+.reticle::before,.reticle::after { content:''; position:absolute; height:152%; width:2px; background:linear-gradient(white 28%,transparent 28% 72%,white 72%); filter:drop-shadow(1px 1px 1px #291123) }
+.reticle::after { transform:rotate(90deg) }
+#dart.poised .reticle { box-shadow:0 0 14px #ffeb6f,0 0 0 2px #db6320; background:#ffbd3229 }
 #dart.playing .reticle { visibility:hidden }
-@keyframes fly { from { transform:translate(110%,40%) rotate(32deg) scale(2) } 85% { transform:translateY(-100%) rotate(-5deg) } }
+.hit-label { z-index:1; position:absolute; top:27%; display:none; background:linear-gradient(#761c38,#3b1635); border:2px solid #ffc660; color:#fff0b4; padding:.25em .68em; border-radius:.5em; box-shadow:0 4px 0 #7f3917,0 0 23px #ffcf5677; font-size:clamp(1rem,3cqw,1.9rem); text-shadow:0 2px #6e2414; font-weight:900; transform:translate(-50%,-50%) rotate(-6deg); white-space:nowrap }
+.landed .hit-label { display:block; animation:score-in .28s cubic-bezier(.18,.64,.31,1.65) both }
+@keyframes score-in { from { scale:.35; opacity:.1 } }
 #cards { display:flex; justify-content:center; gap:1.1%; perspective:950px }
 .pick-card { position:relative; width:min(17.5%,112px); aspect-ratio:.6; transform-style:preserve-3d; transform:translateY(calc((var(--i) - 2) * (var(--i) - 2) * 6px)) rotate(calc((var(--i) - 2) * 6deg)); }
 .pick-card:hover { transform:translateY(-12px) }
@@ -219,8 +221,6 @@ body:has(.projecting) { overflow:hidden }
 }
 
 .luck-app .scene > .art { -webkit-user-select:none }
-.luck-app .target { height:min(94%,380px); width:auto; max-height:88vw }
-.luck-app #dart.playing .missile { opacity:1 }
 @media(min-width:851px) and (max-height:795px){
   .lab-heading { padding:.6rem 0 }
   .lab-brand h1 { font-size:1.52rem }
@@ -392,3 +392,30 @@ body {
   .controller,.projecting .controller { padding:.25rem .7rem .82rem }
   #draw-status { margin-bottom:0 }
 }
+#gacha .machine { height:97%; top:1%; filter:drop-shadow(0 7px 6px #10093188) }
+#cards .card-face {
+  border:2px solid #edb55d; border-radius:8%;
+  box-shadow:0 3px 0 #ad6a30,0 7px 0 #1c0e31,0 13px 18px #0e0b2aaa;
+  background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--c) 41%,#271445),transparent 59%),linear-gradient(135deg,#504273,#171032 70%,#382759);
+}
+.card-face svg { width:100%; height:100%; filter:drop-shadow(0 1px 1px #130924) }
+.card-face::after,.card-back::after { content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(116deg,transparent 40%,#fff5c345 50%,transparent 60%) 98% 0 / 350% 100%; transition:background-position .65s }
+.pick-card:hover .card-face::after,.pick-card.playing .card-back::after { background-position:0 0 }
+#cards .card-back { border-color:#ffdc8a; color:#fff7c9; background:repeating-conic-gradient(from 0deg,#fff2b638 0deg 8deg,transparent 8deg 16deg),radial-gradient(circle,#fff,var(--c) 40%,#61326c); text-shadow:0 0 12px #ffcf42,0 2px 5px #6f3017 }
+.hub { background:radial-gradient(circle at 45% 30%,#f06857,#982034 55%,#531129); border:3px solid #ffdf87; box-shadow:0 0 0 2px #9e501a,0 0 0 5px #ffcf67,0 6px 14px #6b2925; color:#fff194; text-shadow:0 2px 0 #a85d19,0 0 6px #ffed9a }
+#wheel .dial { filter:drop-shadow(0 4px 0 #8e4828) drop-shadow(0 8px 9px #160b29a8) }
+.dial .pointer { filter:drop-shadow(0 3px 2px #381a3090); transform-origin:50% 26% }
+#wheel.playing .pointer { animation:tick-over .105s 20 alternate ease-in-out }
+@keyframes tick-over { to { transform:rotate(24deg) } }
+.pop-spark { position:absolute; left:50%; top:31%; font-size:clamp(12px,3cqw,25px); color:#ffdc82; text-shadow:0 0 7px #ffa534; opacity:0; pointer-events:none }
+.pop-spark:nth-child(even) { color:currentColor; font-size:clamp(9px,2cqw,20px) }
+.balloon.playing .pop-spark { animation:burst-out .46s .31s ease-out both }
+@keyframes burst-out {
+  from { transform:translate(-50%,-50%) rotate(var(--ray)) translateY(-.2em); opacity:0 }
+  22% { opacity:1 }
+  to { transform:translate(-50%,-50%) rotate(var(--ray)) translateY(-4em) rotate(90deg) scale(.35); opacity:0 }
+}
+#box .enamel svg { color:#ffefa8; filter:drop-shadow(0 1px 0 #a84e16) drop-shadow(0 0 3px #ffb732) }
+#box .bamboo::after { content:""; pointer-events:none; position:absolute; inset:0; background:linear-gradient(120deg,transparent 37%,#fffada96 50%,transparent 63%) 90% 0/500% 100% }
+#box .lot.ready .bamboo::after,#box .lot.drawn .bamboo::after { animation:gold-flash .65s ease-out both }
+@keyframes gold-flash { to { background-position:0 0 } }

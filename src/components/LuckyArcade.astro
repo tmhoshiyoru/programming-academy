@@ -1,67 +1,77 @@
 ---
-const colors = ['#fa829e','#83e4d4','#ffda79','#aa98ff','#81cafa'];
-const icons = ['☾','✦','♧','♢','♡'];
-const names = ['新月','星光','幸運草','鑽石','愛心'];
-const polar = (r:number, a:number) => [150+r*Math.sin(a*Math.PI/10),150-r*Math.cos(a*Math.PI/10)].join(',');
-import { dartNumbers as numbers } from "../lib/lucky-draw.mjs";
+import LuckyDart from './LuckyDart.astro';
+import { siteUrl } from '../lib/site-url';
+const colors=['#ff7598','#52decf','#ffcc52','#be91ff','#72c3ff'];
+const names=['新月','星光','幸運草','鑽石','愛心'];
+const signs=[
+  'M18 -20A26 26 0 1 0 21 17A22 22 0 0 1 18 -20Z',
+  'M0 -30L6 -7L26 -13L11 2L22 22L3 11L-11 29L-10 7L-31 1L-8 -6Z',
+  'M0 -5C-25 -36 -33 -5 -6 0C-38 14 -11 36 0 6C11 36 38 14 6 0C33 -5 25 -36 0 -5Z',
+  'M0 -31L23 0L0 31L-23 0ZM0 -16L-9 0L0 16L9 0Z',
+  'M0 26C-49 -3 -16 -35 0 -14C16 -35 49 -3 0 26Z'
+];
+const rows=[[622,4],[521,5],[423,4],[332,3]];
 ---
-<button id="dart" class="art" hidden aria-label="瞄準飛鏢靶，點擊投擲。也可按方向鍵移動，按空白鍵投擲。">
-  <span class="target">
-    <svg viewBox="0 0 300 300" aria-hidden="true">
-      <circle cx="150" cy="150" r="145" fill="#25223f" stroke="#ffda85" stroke-width="7"/>
-      {numbers.map((n,i)=><g>
-        {[120,111,76,67].map((r,j)=>
-          <path d={'M150,150 L'+polar(r,i-.5)+' A'+r+','+r+' 0 0 1 '+polar(r,i+.5)+' Z'} fill={j%2 ? (i%2?'#ffebbf':'#372962') : (i%2?'#59cfbd':'#ef637b')} stroke="#2d2347" stroke-width=".9"/>)}
-        <text x="0" y="0" transform={'translate('+polar(131,i)+')'} dy=".35em" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff3d1">{n}</text>
-      </g>)}
-      <circle cx="150" cy="150" r="17" fill="#59cfbd" stroke="#372962"/>
-      <circle cx="150" cy="150" r="8" fill="#ff5b75" stroke="#372962"/>
-    </svg>
-    <span class="reticle"></span>
-    <svg class="missile" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M0 100L22 68L75 21L80 27L32 78Z" fill="#fff5c4" stroke="#321f4d" stroke-width="3"/>
-      <path d="M19 72L54 37L64 47L29 82Z" fill="#ffb43d" stroke="#321f4d" stroke-width="3"/>
-      <path d="M56 42L56 24L81 2L83 18L98 19L76 45Z" fill="#ff5d80" stroke="#321f4d" stroke-width="3"/>
-      <path d="M62 38L82 18" stroke="#ffd79d" stroke-width="4"/>
-    </svg>
-  </span>
-</button>
+<LuckyDart />
 <button id="gacha" class="art" hidden aria-label="轉動扭蛋機旋鈕">
-  <svg viewBox="0 0 360 360" aria-hidden="true" class="machine" fill="none" stroke="#2a1a46" stroke-linejoin="round" stroke-width="5">
+  <svg viewBox="0 0 1254 1254" aria-hidden="true" class="machine">
     <defs>
-      <radialGradient id="glass" cx=".38" cy=".3" r=".7"><stop stop-color="#dbf9ff"/><stop offset="1" stop-color="#649dcc"/></radialGradient>
-      <clipPath id="glass-mask"><circle cx="180" cy="121" r="96"/></clipPath>
+      <radialGradient id="pod-gloss" cx=".32" cy=".26" r=".76">
+        <stop stop-color="white" stop-opacity=".7"/><stop offset=".38" stop-color="white" stop-opacity="0"/>
+        <stop offset=".83" stop-color="#210a48" stop-opacity=".47"/><stop offset="1" stop-color="#ffe8a6" stop-opacity=".46"/>
+      </radialGradient>
+      <linearGradient id="knob-metal" x2="0" y2="1">
+        {['#faa12e','#fff3ab','#d17926','#993717','#ffd274'].map((color,i)=><stop offset={i/4} stop-color={color}/>)}
+      </linearGradient>
+      <clipPath id="glass-mask"><path d="M413 218Q615 175 839 218Q1052 444 862 665Q618 704 393 665Q203 437 413 218Z"/></clipPath>
       <g id="pod">
-        <circle r="24" fill="currentColor" stroke-width="3"/>
-        <path d="M-24 0H24A24 24 0 0 1 -24 0" fill="#fff1d1" stroke-width="3"/>
-        <path d="M-14 -10Q-11 -16 -5 -16" stroke="white" stroke-linecap="round" stroke-width="5"/>
+        <circle r="65" fill="currentColor" stroke="#211324" stroke-width="4"/>
+        <path d="M-65 -3Q0 20 65 -3A65 65 0 0 1 -65 -3" fill="#fff5da"/>
+        <path d="M-65 -3Q0 20 65 -3" fill="none" stroke="#aa6237" stroke-width="6"/>
+        <circle r="65" fill="url(#pod-gloss)"/>
+        <path d="M-44 -20Q-39 -37 -19 -44" stroke="#fff" stroke-linecap="round" stroke-width="11" fill="none"/>
+        <path d="M0 -22L6 -6L23 0L6 6L0 22L-6 6L-23 0L-6 -6Z" fill="url(#knob-metal)" stroke="#fff3a1" stroke-width="2"/>
       </g>
     </defs>
-    <ellipse cx="180" cy="334" rx="125" ry="14" fill="#130c33" stroke="none" opacity=".56"/>
-    <circle cx="180" cy="121" r="99" fill="url(#glass)"/>
+    <image href={siteUrl('/lucky-lab/capsule.webp')} width="1254" height="1254"/>
     <g clip-path="url(#glass-mask)">
-      {Array.from({length:19},(_,i)=><g transform={'translate('+(86+(i%5)*46+((i%2)*11))+' '+(186-Math.floor(i/5)*38+(i%3)*6)+')'}>
-        <g class="pod" style={'color:'+colors[(i*2+Math.floor(i/5))%5]+';--a:'+(i*43%180-90)+'deg;--d:-'+(i*.11)+'s'}><use href="#pod"/></g>
-      </g>)}
+      {rows.map(([y,n],j)=> Array.from({length:n},(_,i)=>
+        <g transform={'translate('+(627+(i-(n-1)/2)*119)+' '+(y+13*Math.sin(i*9+j*4))+')'}>
+          <g class="pod" style={'color:'+colors[(i*3+j)%5]+';--a:'+((i*71+j*41)%190-85)+'deg;--d:-'+((i+j)*.11)+'s'}><use href="#pod"/></g>
+        </g>))}
+      <path d="M332 428Q345 330 434 263M334 463L335 478" stroke="#fff" stroke-width="29" stroke-linecap="round" opacity=".58" fill="none"/>
+      <path d="M380 622Q719 740 925 406Q935 532 850 675H425Z" fill="#31467b30"/>
     </g>
-    <path d="M100 115Q106 66 146 53M101 129L103 137" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".75"/>
-    <path d="M115 46Q121 15 180 15T245 46Z" fill="#ff7777"/>
-    <rect x="109" y="39" width="142" height="15" rx="7" fill="#ffcb64"/>
-    <path d="M99 190H261L279 313H81Z" fill="#f36480"/>
-    <rect x="85" y="183" width="190" height="24" rx="10" fill="#ffca64"/>
-    <path d="M106 214H254M101 304H259" stroke="#ffafa3" stroke-width="4"/>
-    <rect x="74" y="308" width="212" height="23" rx="9" fill="#ad4874"/>
-    <circle cx="141" cy="258" r="36" fill="#fbe8b3"/>
-    <circle cx="141" cy="258" r="25" fill="#9070e1"/>
-    <rect class="knob" x="111" y="248" width="60" height="20" rx="8" fill="#ffc96b"/>
-    <rect x="188" y="225" width="63" height="69" rx="20" fill="#392452"/>
-    <g transform="translate(219 264)"><g class="drop" color="#8cddc8"><use href="#pod"/></g></g>
-    <path d="M189 283H251" stroke="#ffcc6d" stroke-width="8"/>
+    <g class="knob" fill="url(#knob-metal)" stroke="#613119" stroke-width="5">
+      <circle cx="478" cy="934" r="54"/>
+      <rect x="409" y="913" width="138" height="42" rx="16"/>
+      <path d="M421 921H531" stroke="#fff3b0"/>
+    </g>
+    <g transform="translate(746 978)"><g class="drop" color="#ff7292"><use href="#pod"/></g></g>
   </svg>
 </button>
 <div id="cards" class="art" hidden>
-  {icons.map((icon,i)=><button class="pick-card" aria-label={'翻開'+names[i]+'牌'} data-symbol={names[i]} style={'--c:'+colors[i]+';--i:'+i}>
-    <span class="card-face"><span>✧</span><strong>{icon}</strong><span>✧</span></span>
-    <span class="card-back">★</span>
+  {signs.map((sign,i)=><button class="pick-card" aria-label={'翻開'+names[i]+'牌'} data-symbol={names[i]} style={'--c:'+colors[i]+';--i:'+i}>
+    <span class="card-face">
+      <svg viewBox="-50 -84 100 168" aria-hidden="true">
+        <defs>
+          <linearGradient id={'foil'+i} x2=".4" y2="1">
+            {['#af5e27','#fff7b4','#db8d38','#fff6bf','#dfa04b'].map((c,k)=><stop offset={k/4} stop-color={c}/>)}
+          </linearGradient>
+        </defs>
+        <g stroke={'url(#foil'+i+')'} stroke-width=".9" fill="none">
+          <rect x="-45" y="-79" width="90" height="158" rx="9"/>
+          {[0,180].map(a=><g transform={'rotate('+a+')'}>
+            <path d="M-41 0V-62Q-29 -62 -29 -75H29Q29 -62 41 -62V0M-40 -72Q-31 -73 -37 -66Z M40 -72Q31 -73 37 -66Z"/>
+            <path d="M0 -72L6 -60L0 -49L-6 -60Z M-29 -53Q0 -71 29 -53Q0 -32 -29 -53Z"/>
+            <path d="M0 -67V-43M-19 -60L-29 -30M19 -60L29 -30"/>
+          </g>)}
+          <ellipse rx="36" ry="46"/><circle r="33"/>
+          {Array.from({length:32},(_,k)=><path transform={'rotate('+k*11.25+')'} d="M0 -29V-33"/>)}
+          <path d={sign} fill-rule="evenodd" fill={'url(#foil'+i+')'} stroke-width=".45"/>
+        </g>
+      </svg>
+    </span>
+    <span class="card-back">✦</span>
   </button>)}
 </div>

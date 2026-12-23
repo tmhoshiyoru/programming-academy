@@ -1,0 +1,46 @@
+---
+import { dartNumbers } from '../lib/lucky-draw.mjs';
+const polar = (r:number, a:number) => [150+r*Math.sin(a*Math.PI/10),150-r*Math.cos(a*Math.PI/10)].join(',');
+const rings = [120,111,76,67,17];
+---
+<button id="dart" class="art" hidden aria-label="按住瞄準，鬆手投鏢。也可以用方向鍵瞄準，按空白鍵投鏢。">
+  <span class="range-view">
+    <span class="target">
+      <svg viewBox="0 0 300 300" aria-hidden="true">
+        <defs>
+          <linearGradient id="d-brass" x2=".46" y2="1">
+            {['#b56824','#fff1a5','#ce7722','#ffe2a1','#773521','#e59738','#fff6b8','#af5016'].map((color,i)=><stop offset={i/7} stop-color={color}/>)}
+          </linearGradient>
+          <radialGradient id="d-shade" cx=".38" cy=".32" r=".68">
+            <stop stop-color="#ffeda9" stop-opacity=".22"/><stop offset=".6" stop-color="#00001f" stop-opacity="0"/><stop offset="1" stop-color="#1f0517" stop-opacity=".5"/>
+          </radialGradient>
+          <pattern id="d-sisal" width="3" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+            <path d="M.5 0v2M2 2v1" stroke="#150820" opacity=".24" stroke-width=".65"/>
+            <path d="M1.3 1v2" stroke="#fffcd3" opacity=".27" stroke-width=".5"/>
+          </pattern>
+        </defs>
+        <circle cx="150" cy="150" r="148" fill="#7e291b" stroke="url(#d-brass)" stroke-width="3"/>
+        <circle cx="150" cy="150" r="142.5" fill="#171729" stroke="url(#d-brass)" stroke-width="5"/>
+        <circle cx="150" cy="150" r="139" fill="none" stroke="#c68342" stroke-width=".7"/>
+        <circle cx="150" cy="150" r="121.7" fill="none" stroke="#ad7b49"/>
+        {dartNumbers.map((n,i)=><g>
+          {rings.slice(0,-1).map((r,j)=> {
+            const inner=rings[j+1];
+            return <path d={'M'+polar(inner,i-.5)+'L'+polar(r,i-.5)+' A'+r+','+r+' 0 0 1 '+polar(r,i+.5)+' L'+polar(inner,i+.5)+' A'+inner+','+inner+' 0 0 0 '+polar(inner,i-.5)+'Z'} fill={j%2 ? (i%2?'#ffe8b5':'#202035') : (i%2?'#0ca68a':'#dd2342')} stroke="#322535" stroke-width=".95"/>
+          })}
+          <text transform={'translate('+polar(130.7,i)+')'} dy=".35em" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff3cd">{n}</text>
+          <g transform={'translate('+polar(142.8,i+.5)+')'}><circle r="2.35" fill="#763415"/><circle r="1.8" fill="#ffda68"/><circle cy="-.45" r="1.28" fill="#ffffe8"/></g>
+        </g>)}
+        <circle cx="150" cy="150" r="17" fill="#05ac8f"/>
+        <circle cx="150" cy="150" r="8" fill="#e72e38"/>
+        <circle cx="150" cy="150" r="120" fill="url(#d-sisal)"/>
+        <circle cx="150" cy="150" r="120" fill="url(#d-shade)"/>
+        {[...rings,8].map(r=><circle cx="150" cy="150" r={r} fill="none" stroke="url(#d-brass)" stroke-width={r<=17?1.4:.85}/>)}
+        {dartNumbers.map((_,i)=><path d={'M'+polar(17,i+.5)+'L'+polar(120,i+.5)} stroke="#ffedbc" stroke-width=".6"/>)}
+      </svg>
+      <span class="reticle"></span>
+    </span>
+    <canvas class="flight-view" aria-hidden="true"></canvas>
+  </span>
+  <span class="hit-label" aria-hidden="true"></span>
+</button>

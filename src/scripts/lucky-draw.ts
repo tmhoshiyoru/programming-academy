@@ -1,3 +1,4 @@
+import { cock, sight, throwDart } from './lucky-dart';
 import { bindSticks, cancelStick, fillBox, takeStick } from './lucky-box';
 import { indexFor, parseList, parseTasks, dartScore } from '../lib/lucky-draw.mjs';
 
@@ -21,7 +22,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const games = {
   box: ['隨機抽一支','挑一支喜歡的籤，按住往上拉，亮起時鬆手。'],
   wheel: ['轉動轉盤','轉一圈，看看金色轉盤會停在哪一格。'],
-  dart: ['投出飛鏢','點靶投擲，或用方向鍵瞄準。分數不影響抽籤。'],
+  dart: ['投出飛鏢','按住瞄準、鬆手投鏢。分數不影響抽籤。'],
   pop: ['隨機戳一顆','挑一顆氣球，點一下戳破它！'],
   gacha: ['扭一顆蛋','點一下旋鈕，看看誰藏在扭蛋裡。'],
   cards: ['隨機翻一張','挑一張幸運牌，點一下翻面。']
@@ -82,7 +83,7 @@ function effect(id:Game, duration:number) {
     tick();
   } else if(id==='box'||id==='gacha'){
     for(let i=0;i<5;i++)beep([295,393,330,440,494][i],.08,.1*i);
-  } else if(id==='dart')beep(210,.1,.35);
+  } else if(id==='dart')return;
   else if(id==='pop'){beep(930,.07,.31);beep(190,.1,.34);}
   else {beep(490,.13);beep(740,.15,.24);}
 }
@@ -114,11 +115,25 @@ function paintWheel() {
   canvas.style.transform='none';
   ctx.clearRect(0,0,1000,1000);
   ctx.save(); ctx.translate(500,500);
-  ctx.beginPath(); ctx.arc(0,0,496,0,2*Math.PI); ctx.fillStyle='#ffe094'; ctx.fill();
+  const brass=ctx.createLinearGradient(-250,-490,250,490);
+  ['#ffea90','#a35316','#fff1a3','#bf5b1f','#ffe8a0','#873815','#ffc656'].forEach((c,i)=>brass.addColorStop(i/6,c));
+  function ring(r:number,fill:string|CanvasGradient){
+    ctx.beginPath();ctx.arc(0,0,r,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill();
+  }
+  ring(497,brass);ring(487,'#6c2732');ring(459,brass);
+  const sheen=ctx.createRadialGradient(0,0,62,0,0,449);
+  sheen.addColorStop(0,'#68283866');sheen.addColorStop(.24,'#fff6c832');
+  sheen.addColorStop(.84,'#fffee221');sheen.addColorStop(1,'#4b102233');
   for(let i=0;i<n;i++){
     ctx.save(); ctx.rotate(i*gap-Math.PI/2);
     ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,449,-gap/2,gap/2); ctx.closePath();
-    ctx.fillStyle=palette[i%palette.length]; ctx.fill(); ctx.strokeStyle='#352853';ctx.lineWidth=n>30?2:5;ctx.stroke();
+    ctx.fillStyle=palette[i%palette.length]; ctx.fill(); ctx.fillStyle=sheen;ctx.fill();
+    ctx.strokeStyle='#83402e';ctx.lineWidth=n>30?2:4;ctx.stroke();
+    if(n<=30){ctx.strokeStyle='#fff3bd';ctx.lineWidth=1.8;ctx.stroke();}
+    if(n<=18){
+      ctx.fillStyle='#fffdf7';ctx.font='32px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('✦',133,0);
+    }
     const label = !pool.length ? '✦' : pool.length>60 ? String(i+1) : pool[i];
     const letters=Array.from(label);
     const text=letters.length>8?letters.slice(0,7).join('')+'…':label;
@@ -129,8 +144,9 @@ function paintWheel() {
     ctx.restore();
   }
   for(let i=0;i<32;i++){
-    ctx.rotate(Math.PI/16);ctx.beginPath();ctx.arc(472,0,10,0,2*Math.PI);
-    ctx.fillStyle=i%2?'#fffce6':'#f69b47';ctx.fill();
+    ctx.rotate(Math.PI/16);ctx.save();ctx.translate(472,0);
+    ctx.shadowColor='#ff9d10';ctx.shadowBlur=18;
+    ring(12,i%2?'#fffce6':'#ffb434');ring(7,'#fffedb');ctx.restore();
   }
   ctx.restore();
 }
@@ -185,6 +201,7 @@ for (const b of buttons('[data-mode]')) b.onclick=()=>{
 };
 for (const b of buttons('[data-game]')) b.onclick=()=>{
   if (busy) return;
+  cancelAim();
   game=b.dataset.game as Game;
   for (const item of buttons('[data-game]')) pressed(item,item===b);
   for (const id of Object.keys(games)) el(id).hidden=id!==game;
@@ -234,15 +251,54 @@ result.onclick=()=>{ if(!busy){hideResult();paintWheel();hint();} };
 function aim(x:number,y:number) {
   const distance=Math.hypot(x,y), scale=Math.min(1,119.9/(distance||1));
   shot={x:x*scale,y:y*scale,aimed:true};
-  const target=el('dart').querySelector<HTMLElement>('.target')!;
-  target.style.setProperty('--x',50+shot.x/3+'%');
-  target.style.setProperty('--y',50+shot.y/3+'%');
+  sight(shot);
+}
+function dartSound(hit:boolean) {
+  if(!soundOn||!audio)return;
+  const t=audio.currentTime;
+  const duration=hit ? .11 : .29;
+  const noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*duration),audio.sampleRate);
+  const data=noise.getChannelData(0);
+  for(let i=0;i<data.length;i++) data[i]=2*Math.random()-1;
+  const source=audio.createBufferSource(), band=audio.createBiquadFilter(), gain=audio.createGain();
+  source.buffer=noise; band.type=hit?'lowpass':'bandpass';
+  band.frequency.setValueAtTime(hit?3200:2400,t);
+  band.frequency.exponentialRampToValueAtTime(hit?190:400,t+duration);
+  gain.gain.setValueAtTime(hit ? .55 : .002,t);
+  gain.gain.linearRampToValueAtTime(hit ? .35 : .14,t+(hit ? .009 : .075));
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  source.connect(band).connect(gain).connect(audio.destination);source.start();
+  if(hit){beep(126,.18);beep(82,.2,.018);}
 }
 function aimAt(event:MouseEvent){
   const rect=el('dart').querySelector('.target')!.getBoundingClientRect();
   aim((event.clientX-rect.left)/rect.width*300-150,(event.clientY-rect.top)/rect.height*300-150);
 }
-el('dart').onpointermove=event=>{if(!busy && event.pointerType==='mouse')aimAt(event);};
+const dartButton=el<HTMLButtonElement>('dart');
+let pointer:number|undefined;
+function cancelAim(){
+  if(pointer===undefined)return;
+  const id=pointer;pointer=undefined;
+  if(dartButton.hasPointerCapture(id))dartButton.releasePointerCapture(id);
+  cock(false);
+}
+dartButton.onpointerdown=e=>{
+  if(busy||!e.isPrimary||e.button!==0||pointer!==undefined)return;
+  pointer=e.pointerId;
+  dartButton.setPointerCapture(pointer);
+  aimAt(e);cock(true);
+};
+dartButton.onpointermove=e=>{
+  if(!busy && (e.pointerId===pointer || (pointer===undefined&&e.pointerType==='mouse')))aimAt(e);
+};
+dartButton.onpointerup=e=>{
+  if(busy||e.pointerId!==pointer)return;
+  aimAt(e);cancelAim();void draw();
+};
+dartButton.onlostpointercapture=dartButton.onpointercancel=e=>{if(e.pointerId===pointer)cancelAim();};
+dartButton.oncontextmenu=e=>e.preventDefault();
+window.addEventListener('blur',cancelAim);
+window.addEventListener('keydown',e=>{if(e.key==='Escape')cancelAim();});
 el('dart').onkeydown=event=>{
   if(!busy && event.key.startsWith('Arrow')){
     event.preventDefault();
@@ -250,7 +306,7 @@ el('dart').onkeydown=event=>{
         shot.y+(event.key==='ArrowDown'?4:event.key==='ArrowUp'?-4:0));
   }
 };
-el('dart').onclick=event=>{if(busy)return;if(event.detail)aimAt(event);void draw();};
+el('dart').onclick=event=>{if(!busy && event.detail===0 && pointer===undefined)void draw();};
 const holding = bindSticks(
   () => {
     if(busy || game!=='box' || !result.hidden) return false;
@@ -265,7 +321,7 @@ const holding = bindSticks(
 );
 for(const b of buttons('#wheel,#gacha,.pick-card,.balloon')) b.onclick=()=>void draw(b);
 action.onclick=()=>{
-  if(holding())return;
+  if(holding()||pointer!==undefined)return;
   if(busy){ skip=true;finishWait?.();return; }
   if(history.length && done()){ restart.click();return; }
   void draw();
@@ -312,7 +368,7 @@ async function draw(picked?:HTMLButtonElement, pulled=false){
     project(false);say('本次可抽 1 至 '+pool.length+' 籤。',true);count.focus();return;
   }
   busy=true;skip=false;hideResult();update();
-  const rect=theater.getBoundingClientRect();
+  const rect=(game==='dart'?dartButton:theater).getBoundingClientRect();
   if(!pulled && (rect.bottom>window.innerHeight || rect.top<0)) theater.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
   try{
     for(let i=0;i<amount;i++){
@@ -341,7 +397,8 @@ async function draw(picked?:HTMLButtonElement, pulled=false){
           item.extra=dartScore(shot.x,shot.y)+' 分';
           shot.aimed=false;
         }
-        const ms={box:i===0&&pulled?480:1020,wheel:2950,dart:760,pop:540,gacha:1340,cards:880}[game];
+        const flight=game==='dart'&&!reduced.matches?throwDart(dartScore(shot.x,shot.y),dartSound):undefined;
+        const ms={box:i===0&&pulled?480:1020,wheel:2950,dart:flight?.duration??0,pop:805,gacha:1640,cards:1120}[game];
         let spin:Animation|undefined;
         if(game==='wheel'){
           paintWheel();
@@ -354,7 +411,7 @@ async function draw(picked?:HTMLButtonElement, pulled=false){
         if(!reduced.matches) await wait(ms);
         window.clearTimeout(nextTick);
         if(!reduced.matches && spin)await wait(350);
-        spin?.cancel();
+        spin?.cancel();flight?.stop();
         target.classList.remove('playing','by-hand');
       }
       pool.splice(index,1);record(item);
