@@ -1,0 +1,132 @@
+---
+import LuckyBox from './LuckyBox.astro';
+import LuckyArcade from './LuckyArcade.astro';
+const games = [
+  ['box','星願摸彩箱','M4 10h16v11H4zM2 7h20v4H2zM12 7v14M12 7C1 7 6 -3 12 7C18 -3 23 7 12 7Z'],
+  ['wheel','幸運轉盤','M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M12 2v20M2 12h20M5 5l14 14M5 19 19 5'],
+  ['dart','飛鏢挑戰','M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 12l9-9m-5 5V4l4-3v3h3l-3 4z'],
+  ['pop','氣球派對','M20 9c0 5-5 9-8 9S4 14 4 9a8 8 0 0 1 16 0ZM9 6 8 8m4 10-2 3h4l-2-3m0 3v2'],
+  ['gacha','星球扭蛋','M8 15A7 7 0 1 1 16 15M6 15h12l2 7H4zM9 8h1m3 3h1m-5 7h2'],
+  ['cards','命運翻牌','M6 3h13v18H6zM3 6v14m9-12 3 4-3 4-3-4z']
+];
+---
+<section id="draw-view" aria-label="命運抽抽樂">
+  <div class="play-grid">
+    <section class="roster" aria-label="設定抽籤">
+      <div class="set-head">
+        <h2>抽籤設定</h2>
+        <button id="demo" class="text-btn">試玩名單</button>
+      </div>
+      <div class="draw-modes" role="group" aria-label="抽籤方式">
+        <button data-mode="free" aria-pressed="true">自由抽籤</button>
+        <button data-mode="assign" aria-pressed="false">安排任務</button>
+      </div>
+      <div class="line">
+        <label for="draw-items">參加名單 <span id="total">0</span></label>
+        <button id="clear-list" class="text-btn">清空</button>
+      </div>
+      <textarea rows="5" id="draw-items" autocomplete="off" spellcheck="false" placeholder="貼上姓名、座號或選項&#10;例如：小青、小宇、小安"></textarea>
+      <div class="split">
+        <span>換行、逗號、頓號皆可</span>
+        <label><input type="checkbox" id="spaces" checked/> 空格分隔</label>
+      </div>
+      <div id="numbers">
+        <label for="range-end">座號 1 到</label>
+        <input type="number" inputmode="numeric" id="range-end" required min="1" max="1000" value="30" />
+        <button id="create-range">產生座號</button>
+      </div>
+      <div id="assign-pane" hidden>
+        <label for="draw-what">任務或獎項</label>
+        <textarea id="draw-what" rows="3" autocomplete="off" placeholder="每行一項，依序抽出&#10;主持人&#10;攝影師"></textarea>
+        <label class="auto"><input type="checkbox" id="auto-assign"/> 自動連抽所有任務</label>
+      </div>
+      <div id="free-pane">
+        <label for="draw-count">每次抽出</label>
+        <div class="stepper">
+          <button aria-label="減少抽出數量" id="less">−</button>
+          <input type="number" id="draw-count" required min="1" value="1" inputmode="numeric" />
+          <button aria-label="增加抽出數量" id="more">＋</button>
+        </div>
+      </div>
+      <p id="roster-note">同一輪不重複抽出，相同名稱合併為一籤。</p>
+      <button id="restart" class="outline" disabled>重新洗籤</button>
+    </section>
+
+    <section class="arena" aria-label="抽獎舞台">
+      <div class="games" role="group" aria-label="切換抽獎遊戲">
+        {games.map(([id,title,path],i)=><button data-game={id} aria-pressed={i===0?'true':'false'}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path}/></svg>
+          {title}
+        </button>)}
+      </div>
+      <div class="theater" data-scene="box">
+        <div class="night" aria-hidden="true">
+          {Array.from({length:48},(_,i)=><i style={'left:'+((i*73)%97+1)+'%;top:'+((i*i*3+i*17)%89+2)+'%;animation-delay:-'+i*.32+'s'}></i>)}
+        </div>
+        <div class="stage-tools">
+          <div>剩餘 <strong id="left">0</strong> 籤</div>
+          <button id="sound" aria-pressed="false" aria-label="音效" title="切換音效">
+            <svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="off" d="m17 10 5 5m0-5-5 5"/></svg>
+          </button>
+          <button id="project" aria-pressed="false" title="切換投影模式" aria-label="投影模式">
+            <svg viewBox="0 0 24 24"><path class="off" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path class="on" d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg>
+          </button>
+        </div>
+        <div id="task-label" hidden></div>
+        <div class="scene">
+          <button id="box" class="art" aria-label="點摸彩箱或往上抽一支籤"><LuckyBox /></button>
+          <button id="wheel" class="art" aria-label="轉動幸運轉盤" hidden>
+            <span class="dial">
+              <canvas width="1000" height="1000" aria-hidden="true"></canvas>
+              <span class="hub">★</span>
+              <svg class="pointer" viewBox="0 0 40 54" aria-hidden="true"><path d="M4 23Q-3 3 20 3Q43 3 36 23L20 51Z" fill="#ff6b76" stroke="#341e46" stroke-width="4"/><circle cx="20" cy="17" r="6" fill="#fff4bd"/></svg>
+            </span>
+          </button>
+          <div id="pop" class="art" hidden>
+            {['粉紅','薄荷','金黃','紫色','天空藍'].map((color,i)=>
+              <button class="balloon" aria-label={'戳破'+color+'氣球'} style={'--i:'+i}>
+                <svg viewBox="0 0 112 202" aria-hidden="true">
+                  <path d="M56 118C32 146 80 157 48 199" fill="none" stroke="#f7e9ff" stroke-width="2"/>
+                  <path d="M56 109l-8 16h16Z" fill="currentColor" stroke="#372559" stroke-width="3"/>
+                  <path d="M56 116C35 116 6 85 6 51A50 48 0 0 1 106 51C106 85 77 116 56 116Z" fill="currentColor" stroke="#281e49" stroke-width="3"/>
+                  <path d="M7 42Q27 138 101 74Q59 154 16 84Z" fill="#752b821a"/>
+                  <path d="M22 41Q25 28 37 22" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".76"/>
+                  <path d="M36 60v5m40-5v5m-28 5q8 10 16 0" fill="none" stroke="#312349" stroke-width="5" stroke-linecap="round"/>
+                  <path d="M23 72h10m46 0h10" stroke="#f56074" opacity=".65" stroke-width="7" stroke-linecap="round"/>
+                </svg>
+              </button>)}
+          </div>
+          <LuckyArcade />
+          <button id="reveal" hidden aria-label="收起本次結果">
+            <span class="prize">
+              <span id="prize-label"></span>
+              <strong id="winner"></strong>
+              <span class="prize-tail">✦　LUCKY LAB　✦</span>
+            </span>
+          </button>
+          <div id="confetti" aria-hidden="true"></div>
+        </div>
+        <div class="controller">
+          <p id="draw-status" role="status">貼上名單，或用試玩名單試試看。</p>
+          <button id="draw-now"><span aria-hidden="true">✦</span><span id="action-label">抽一支籤</span><span aria-hidden="true">✦</span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <section class="ledger">
+    <div class="set-head">
+      <h2>本輪紀錄 <span id="tally">0</span></h2>
+      <button id="copy-results" class="text-btn" disabled>複製結果</button>
+    </div>
+    <p id="empty">抽出的順序與任務會列在這裡。</p>
+    <ol id="draw-results"></ol>
+  </section>
+  <dialog id="confirm-reset" aria-labelledby="reset-title">
+    <h2 id="reset-title">重新洗籤？</h2>
+    <p>本輪紀錄會清空，名單和任務都會保留。</p>
+    <form method="dialog"><button value="cancel">繼續這一輪</button><button value="ok">重新洗籤</button></form>
+  </dialog>
+</section>
+<script>
+  import '../scripts/lucky-draw';
+</script>

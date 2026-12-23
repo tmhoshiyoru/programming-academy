@@ -1,0 +1,67 @@
+---
+const colors = ['#fa829e','#83e4d4','#ffda79','#aa98ff','#81cafa'];
+const icons = ['☾','✦','♧','♢','♡'];
+const names = ['新月','星光','幸運草','鑽石','愛心'];
+const polar = (r:number, a:number) => [150+r*Math.sin(a*Math.PI/10),150-r*Math.cos(a*Math.PI/10)].join(',');
+import { dartNumbers as numbers } from "../lib/lucky-draw.mjs";
+---
+<button id="dart" class="art" hidden aria-label="瞄準飛鏢靶，點擊投擲。也可按方向鍵移動，按空白鍵投擲。">
+  <span class="target">
+    <svg viewBox="0 0 300 300" aria-hidden="true">
+      <circle cx="150" cy="150" r="145" fill="#25223f" stroke="#ffda85" stroke-width="7"/>
+      {numbers.map((n,i)=><g>
+        {[120,111,76,67].map((r,j)=>
+          <path d={'M150,150 L'+polar(r,i-.5)+' A'+r+','+r+' 0 0 1 '+polar(r,i+.5)+' Z'} fill={j%2 ? (i%2?'#ffebbf':'#372962') : (i%2?'#59cfbd':'#ef637b')} stroke="#2d2347" stroke-width=".9"/>)}
+        <text x="0" y="0" transform={'translate('+polar(131,i)+')'} dy=".35em" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff3d1">{n}</text>
+      </g>)}
+      <circle cx="150" cy="150" r="17" fill="#59cfbd" stroke="#372962"/>
+      <circle cx="150" cy="150" r="8" fill="#ff5b75" stroke="#372962"/>
+    </svg>
+    <span class="reticle"></span>
+    <svg class="missile" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M0 100L22 68L75 21L80 27L32 78Z" fill="#fff5c4" stroke="#321f4d" stroke-width="3"/>
+      <path d="M19 72L54 37L64 47L29 82Z" fill="#ffb43d" stroke="#321f4d" stroke-width="3"/>
+      <path d="M56 42L56 24L81 2L83 18L98 19L76 45Z" fill="#ff5d80" stroke="#321f4d" stroke-width="3"/>
+      <path d="M62 38L82 18" stroke="#ffd79d" stroke-width="4"/>
+    </svg>
+  </span>
+</button>
+<button id="gacha" class="art" hidden aria-label="轉動扭蛋機旋鈕">
+  <svg viewBox="0 0 360 360" aria-hidden="true" class="machine" fill="none" stroke="#2a1a46" stroke-linejoin="round" stroke-width="5">
+    <defs>
+      <radialGradient id="glass" cx=".38" cy=".3" r=".7"><stop stop-color="#dbf9ff"/><stop offset="1" stop-color="#649dcc"/></radialGradient>
+      <clipPath id="glass-mask"><circle cx="180" cy="121" r="96"/></clipPath>
+      <g id="pod">
+        <circle r="24" fill="currentColor" stroke-width="3"/>
+        <path d="M-24 0H24A24 24 0 0 1 -24 0" fill="#fff1d1" stroke-width="3"/>
+        <path d="M-14 -10Q-11 -16 -5 -16" stroke="white" stroke-linecap="round" stroke-width="5"/>
+      </g>
+    </defs>
+    <ellipse cx="180" cy="334" rx="125" ry="14" fill="#130c33" stroke="none" opacity=".56"/>
+    <circle cx="180" cy="121" r="99" fill="url(#glass)"/>
+    <g clip-path="url(#glass-mask)">
+      {Array.from({length:19},(_,i)=><g transform={'translate('+(86+(i%5)*46+((i%2)*11))+' '+(186-Math.floor(i/5)*38+(i%3)*6)+')'}>
+        <g class="pod" style={'color:'+colors[(i*2+Math.floor(i/5))%5]+';--a:'+(i*43%180-90)+'deg;--d:-'+(i*.11)+'s'}><use href="#pod"/></g>
+      </g>)}
+    </g>
+    <path d="M100 115Q106 66 146 53M101 129L103 137" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".75"/>
+    <path d="M115 46Q121 15 180 15T245 46Z" fill="#ff7777"/>
+    <rect x="109" y="39" width="142" height="15" rx="7" fill="#ffcb64"/>
+    <path d="M99 190H261L279 313H81Z" fill="#f36480"/>
+    <rect x="85" y="183" width="190" height="24" rx="10" fill="#ffca64"/>
+    <path d="M106 214H254M101 304H259" stroke="#ffafa3" stroke-width="4"/>
+    <rect x="74" y="308" width="212" height="23" rx="9" fill="#ad4874"/>
+    <circle cx="141" cy="258" r="36" fill="#fbe8b3"/>
+    <circle cx="141" cy="258" r="25" fill="#9070e1"/>
+    <rect class="knob" x="111" y="248" width="60" height="20" rx="8" fill="#ffc96b"/>
+    <rect x="188" y="225" width="63" height="69" rx="20" fill="#392452"/>
+    <g transform="translate(219 264)"><g class="drop" color="#8cddc8"><use href="#pod"/></g></g>
+    <path d="M189 283H251" stroke="#ffcc6d" stroke-width="8"/>
+  </svg>
+</button>
+<div id="cards" class="art" hidden>
+  {icons.map((icon,i)=><button class="pick-card" aria-label={'翻開'+names[i]+'牌'} data-symbol={names[i]} style={'--c:'+colors[i]+';--i:'+i}>
+    <span class="card-face"><span>✧</span><strong>{icon}</strong><span>✧</span></span>
+    <span class="card-back">★</span>
+  </button>)}
+</div>
