@@ -86,7 +86,8 @@ export function buildCourseTree(
     });
   }
   const challenge = roots.find(node => node.key.toLowerCase() === 'apcs練習網互動平台/09-apcs命題挑戰');
-  if (challenge) {
+  const showFilterLab = false;
+  if (showFilterLab && challenge) {
     roots.push({
       key: courseRoot + '/filter-lab',
       label: 'Ch.7.5.b｜玩美濾鏡專題',
