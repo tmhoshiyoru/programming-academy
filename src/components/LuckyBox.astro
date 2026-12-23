@@ -1,76 +1,33 @@
 ---
-const sticks = [-32, -19, 21, 33, -11, 10, 0];
-const paints = ['#f7899c','#7acedb','#b096fa','#fd8496','#92e1c7','#a99bff','#ff7359'];
+import { siteUrl } from '../lib/site-url';
+const charms = [
+  ['櫻花籤','#df5277','#8d2848','M12 10C2 2 20 -3 13 10C21 -1 29 14 14 12C29 16 17 27 12 14C10 28 -3 19 10 13C-3 17 -1 1 12 10Z'],
+  ['新月籤','#269aa6','#13566c','M16 2A10 10 0 1 0 22 17A10 10 0 0 1 16 2Z'],
+  ['幸運草籤','#2d956c','#104c46','M12 10C3 -2 0 8 9 12C-2 16 7 25 12 14C17 25 26 16 15 12C25 7 17 -2 12 10Z'],
+  ['星光籤','#dd3d33','#9d1b24','M12 1L15.3 8L23 9.2L17.5 14.6L18.8 22.2L12 18.6L5.2 22.2L6.5 14.6L1 9.2L8.7 8Z'],
+  ['紫晶籤','#9364d3','#442878','M12 1L21 12L12 23L3 12ZM12 7L8 12L12 17L16 12Z'],
+  ['日光籤','#e9852a','#9d4120','M12 0L15 6L21 3L18 9L24 12L18 15L21 21L15 18L12 24L9 18L3 21L6 15L0 12L6 9L3 3L9 6Z'],
+  ['心願籤','#4872cf','#1c367c','M12 22C-12 6 8 -2 12 7C17 -2 36 6 12 22Z']
+];
 ---
-<svg class="lucky-box" viewBox="0 0 540 360" aria-hidden="true" fill="none" stroke="#291e45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-  <defs>
-    <linearGradient id="timber" x2="1" y2="0">
-      <stop stop-color="#ffb958"/><stop offset=".24" stop-color="#fff4be"/><stop offset=".75" stop-color="#ffe598"/><stop offset="1" stop-color="#efa14c"/>
-    </linearGradient>
-    <linearGradient id="lacquer" x2="0" y2="1">
-      <stop stop-color="#ff9378"/><stop offset=".38" stop-color="#fe6865"/><stop offset="1" stop-color="#c93459"/>
-    </linearGradient>
-    <linearGradient id="brass" x2="0" y2="1">
-      <stop stop-color="#fff1a0"/><stop offset=".5" stop-color="#ffc64e"/><stop offset="1" stop-color="#ef8945"/>
-    </linearGradient>
-    <path id="gleam" d="M0 -16Q2 -2 13 0Q2 2 0 16Q-2 2 -13 0Q-2 -2 0 -16Z"/>
-  </defs>
-  <ellipse cx="269" cy="327" rx="185" ry="17" fill="#100e35" opacity=".6" stroke="none"/>
-  <g fill="#ffda78" stroke="none" class="sparkles">
-    <use href="#gleam" x="98" y="87"/><use href="#gleam" x="427" y="107"/>
-    <use href="#gleam" x="450" y="236"/><use href="#gleam" x="331" y="39"/>
-    <use href="#gleam" x="203" y="58" fill="#fff"/><use href="#gleam" x="53" y="216" fill="#cabaff"/>
-  </g>
-  <path d="M410 164l23 -14m-18 29 28 -2m-32 17 15 5M144 74l-14 -18m27 10 -4 -21" stroke="#ffda78" stroke-width="5"/>
-  <g class="cat">
-    <path d="M139 292C54 327 36 263 65 259S70 297 133 260" fill="#ffa659"/>
-    <path d="M52 284q14 -13 29 -7m-5 26 9 -17" stroke="#d86c43" stroke-width="7"/>
-    <path d="M103 213Q69 285 108 310Q130 327 189 298V208Z" fill="#fff2d5"/>
-    <g transform="rotate(-19 127 174)">
-      <path d="M66 161L72 99Q74 89 86 99L116 122Q135 118 149 125L179 102Q189 93 190 109L188 165C211 237 44 249 64 166Z" fill="#fff2d5"/>
-      <path d="M68 163L74 101Q75 94 84 100L113 123Q93 158 68 163M140 125L149 127L181 103Q187 99 188 107L186 164Q157 158 140 125" fill="#ffa559" stroke="none"/>
-      <path d="M80 140L82 114L99 130M163 132L180 116L179 144" fill="#fa8683" stroke="none"/>
-      <g class="eyes" fill="#30213d" stroke="none">
-        <ellipse cx="103" cy="169" rx="6" ry="9"/><ellipse cx="156" cy="169" rx="6" ry="9"/>
-        <circle cx="105" cy="166" r="2" fill="white"/><circle cx="158" cy="166" r="2" fill="white"/>
-      </g>
-      <path d="M125 173h8l-4 4Z" fill="#31203f"/><path d="M117 181Q125 190 129 177Q135 190 142 181" stroke-width="3.3"/>
-      <path d="M87 183h9m67 0h9" stroke="#ff9c95" stroke-width="8"/>
-      <path d="M76 174l-23 -4m25 14 -24 4m127 -14 22 -3m-21 13 21 5" stroke-width="3"/>
-    </g>
-    <path d="M96 224q23 17 53 5" stroke="#ff756a" stroke-width="10"/>
-    <circle cx="118" cy="240" r="10" fill="#ffd159" stroke-width="3"/><path d="M118 244v5" stroke-width="3"/>
-  </g>
-  <g class="crate">
-    <path d="M148 201L179 156Q183 150 192 150H357Q366 150 370 157L399 201Z" fill="#ffa06d"/>
-    <path d="M166 199L189 166H356L383 199Z" fill="#592041"/>
-    {sticks.map((angle,i) => (
-      <g style={'--tilt:'+angle+'deg;--delay:'+(-i*.35)+'s'} class={i===6?'pick-stick':'stick'}>
-        <g transform={'translate(0 '+[24,10,5,26,14,19,0][i]+')'}>
-          <rect x="256" y="44" width="34" height="187" rx="10" fill="url(#timber)"/>
-          <path d="M256 99V54Q256 44 266 44H280Q290 44 290 54V99Z" fill={paints[i]}/>
-          <path d="M264 53v30" stroke="#fff" stroke-opacity=".37" stroke-width="4"/>
-          <path d="M273 60l3 9 8 3 -8 3 -3 9 -3 -9 -8 -3 8 -3Z" fill="#fff4d7" stroke="none"/>
-          <path d="M263 110h20" stroke="#ce8741" stroke-width="3"/>
-          <path d="M273 120v37" stroke="#ce8741" stroke-width="2" stroke-dasharray="3 6"/>
-        </g>
-      </g>
-    ))}
-    <path d="M150 207H398L385 314Q383 326 370 326H174Q162 326 161 314Z" fill="url(#lacquer)"/>
-    <path d="M170 221l9 93h22l-7 -93m29 0 4 93h23l-2 -93m49 0 -2 93h23l4 -93m30 0 -6 93h22l9 -93" fill="#ffb271" opacity=".42" stroke="none"/>
-    <path d="M153 216H395L393 233H155Z" fill="#94284a" opacity=".5" stroke="none"/>
-    <rect x="143" y="194" width="261" height="30" rx="9" fill="url(#brass)"/>
-    <path d="M152 201H395" stroke="#fff4c2" stroke-width="3"/>
-    {Array.from({length:11},(_,i)=><circle cx={163+i*22} cy="210" r="4" fill="#fff8cf" stroke="#e9953e" stroke-width="1.5"/>)}
-    <rect x="159" y="310" width="229" height="17" rx="7" fill="url(#brass)"/>
-    <circle cx="273" cy="263" r="44" fill="#9a2852" stroke="none"/>
-    <circle cx="273" cy="259" r="43" fill="url(#brass)"/>
-    <circle cx="273" cy="259" r="34" fill="#42326c" stroke="#ffefab" stroke-width="3"/>
-    <path d="M273 234L281 250L300 252L286 265L289 283L273 275L257 283L260 265L246 252L265 250Z" fill="#ffdc68" stroke-width="2.5"/>
-    <use href="#gleam" x="202" y="265" fill="#ffebbb" stroke="none"/><use href="#gleam" x="345" y="265" fill="#ffebbb" stroke="none"/>
-  </g>
-  <g class="paw">
-    <path d="M145 218Q138 197 160 189Q184 183 187 205Q188 218 179 220Q172 226 163 223Q151 226 145 218Z" fill="#fff2d5"/>
-    <path d="M158 221l-2 -9m17 10 -2 -11" stroke-width="3"/>
-  </g>
-</svg>
+<div id="box" class="art" role="group" aria-label="星願摸彩箱，選一支籤向上拉，或用鍵盤確認">
+  <div class="box-art">
+    <img class="booth" src={siteUrl('/lucky-lab/fortune.webp')} alt="" fetchpriority="high" width="1586" height="992" draggable="false"/>
+    <div class="rack">
+      {charms.map(([name,light,dark,path],i)=>
+        <button type="button" class="lot" style={'--glaze:'+light+';--shade:'+dark+';--slot:'+(i-3)+';--arch:'+Math.abs(i-3)}
+          data-charm={name} aria-label={name} aria-pressed="false" aria-describedby="draw-status">
+          <span class="bamboo" aria-hidden="true">
+            <span class="enamel">
+              <svg viewBox="0 0 24 24"><path d={path} fill="currentColor" fill-rule="evenodd"/></svg>
+            </span>
+            <span class="engraving"></span>
+            <span class="seal">吉</span>
+          </span>
+        </button>
+      )}
+    </div>
+    <div class="lip-shadow" aria-hidden="true"></div>
+    <div class="glint" aria-hidden="true"></div>
+  </div>
+</div>

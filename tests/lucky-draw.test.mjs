@@ -26,3 +26,16 @@ test('large pools can be drawn down to the last unique entry',()=>{
 test('dartboard uses the displayed bullseye, clockwise sectors and rings',()=>{
   assert.deepEqual([[0,0],[0,13],[0,-70],[0,-115],[80,0],[-80,0],[0,85],[0,122]].map(v=>dartScore(...v)),[50,25,60,40,6,11,3,0]);
 });
+
+import { dealSticks } from '../src/lib/lucky-draw.mjs';
+test('each visible stick represents a different name without consuming the list', () => {
+  for (const length of [0, 1, 3, 7, 8, 300]) {
+    const people = Array.from({length}, (_, i) => String(i));
+    const original = people.slice();
+    const dealt = dealSticks(people);
+    assert.equal(dealt.length, Math.min(7,length));
+    assert.equal(new Set(dealt).size, dealt.length);
+    assert.ok(dealt.every(name => people.includes(name)));
+    assert.deepEqual(people, original);
+  }
+});

@@ -1,4 +1,5 @@
 ---
+import { siteUrl } from '../lib/site-url';
 import LuckyBox from './LuckyBox.astro';
 import LuckyArcade from './LuckyArcade.astro';
 const games = [
@@ -59,7 +60,7 @@ const games = [
           {title}
         </button>)}
       </div>
-      <div class="theater" data-scene="box">
+      <div class="theater" data-scene="box" style={`--pavilion:url("${siteUrl('/lucky-lab/pavilion.webp')}")`}>
         <div class="night" aria-hidden="true">
           {Array.from({length:48},(_,i)=><i style={'left:'+((i*73)%97+1)+'%;top:'+((i*i*3+i*17)%89+2)+'%;animation-delay:-'+i*.32+'s'}></i>)}
         </div>
@@ -74,7 +75,7 @@ const games = [
         </div>
         <div id="task-label" hidden></div>
         <div class="scene">
-          <button id="box" class="art" aria-label="點摸彩箱或往上抽一支籤"><LuckyBox /></button>
+          <LuckyBox />
           <button id="wheel" class="art" aria-label="轉動幸運轉盤" hidden>
             <span class="dial">
               <canvas width="1000" height="1000" aria-hidden="true"></canvas>
@@ -108,7 +109,7 @@ const games = [
         </div>
         <div class="controller">
           <p id="draw-status" role="status">貼上名單，或用試玩名單試試看。</p>
-          <button id="draw-now"><span aria-hidden="true">✦</span><span id="action-label">抽一支籤</span><span aria-hidden="true">✦</span></button>
+          <button id="draw-now"><span aria-hidden="true">✦</span><span id="action-label">隨機抽一支</span><span aria-hidden="true">✦</span></button>
         </div>
       </div>
     </section>

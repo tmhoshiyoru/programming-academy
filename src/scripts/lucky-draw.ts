@@ -1,3 +1,4 @@
+import { bindSticks, cancelStick, fillBox, takeStick } from './lucky-box';
 import { indexFor, parseList, parseTasks, dartScore } from '../lib/lucky-draw.mjs';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -18,7 +19,7 @@ const theater = document.querySelector<HTMLElement>('.theater')!;
 const canvas = document.querySelector<HTMLCanvasElement>('.dial canvas')!;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const games = {
-  box: ['抽一支籤','點一下摸彩箱，或按住籤往上拉。'],
+  box: ['隨機抽一支','挑一支喜歡的籤，按住往上拉，亮起時鬆手。'],
   wheel: ['轉動轉盤','轉一圈，看看金色轉盤會停在哪一格。'],
   dart: ['投出飛鏢','點靶投擲，或用方向鍵瞄準。分數不影響抽籤。'],
   pop: ['隨機戳一顆','挑一顆氣球，點一下戳破它！'],
@@ -166,6 +167,7 @@ function readInputs(){
   if (history.length || busy) return;
   const parsed=parseList(names.value,spaces.checked);
   pool=parsed.entries;
+  fillBox(pool);
   tasks=assignment?parseTasks(jobs.value):[];
   el('total').textContent=String(pool.length);
   el('roster-note').textContent=parsed.duplicates
@@ -249,21 +251,21 @@ el('dart').onkeydown=event=>{
   }
 };
 el('dart').onclick=event=>{if(busy)return;if(event.detail)aimAt(event);void draw();};
-let drag: {id:number;y:number} | undefined;
-const box=el('box');
-box.onpointerdown=event=>{
-  if(busy||!event.isPrimary||event.button!==0)return;
-  box.setPointerCapture(event.pointerId);
-  drag={id:event.pointerId,y:event.clientY};
-};
-box.onpointermove=event=>{
-  if(drag?.id!==event.pointerId)return;
-  box.style.setProperty('--pull',-Math.min(54,Math.max(0,drag.y-event.clientY))+'px');
-};
-box.onlostpointercapture=()=>{drag=undefined;box.style.removeProperty('--pull');};
-box.onclick=()=>void draw();
+const holding = bindSticks(
+  () => {
+    if(busy || game!=='box' || !result.hidden) return false;
+    if(!pool.length || (assignment && (!tasks.length || tasks.length-history.length>pool.length))) {
+      void draw();
+      return false;
+    }
+    return true;
+  },
+  () => { void draw(undefined,true); },
+  () => { update(); hint(); }
+);
 for(const b of buttons('#wheel,#gacha,.pick-card,.balloon')) b.onclick=()=>void draw(b);
 action.onclick=()=>{
+  if(holding())return;
   if(busy){ skip=true;finishWait?.();return; }
   if(history.length && done()){ restart.click();return; }
   void draw();
@@ -295,10 +297,10 @@ function show(item:RecordItem){
   say([item.job,item.name,item.extra].filter(Boolean).join(' · ')+(done()?'　這輪抽完了！':'　點籤收起，或繼續抽。'));
 }
 
-async function draw(picked?:HTMLButtonElement){
+async function draw(picked?:HTMLButtonElement, pulled=false){
   if(busy)return;
   if(done() && history.length){restart.click();return;}
-  if(!history.length)readInputs();
+  if(!history.length && game!=='box')readInputs();
   if(!pool.length){project(false);say('先輸入名單或產生座號，才能開始抽籤。',true);names.focus();return;}
   const openTasks=tasks.length-history.length;
   if(assignment && (!tasks.length||openTasks>pool.length)){
@@ -306,19 +308,26 @@ async function draw(picked?:HTMLButtonElement){
   }
   const amount=assignment?(auto.checked?openTasks:1):count.valueAsNumber;
   if(!Number.isInteger(amount)||amount<1||amount>pool.length){
+    cancelStick(); update();
     project(false);say('本次可抽 1 至 '+pool.length+' 籤。',true);count.focus();return;
   }
   busy=true;skip=false;hideResult();update();
   const rect=theater.getBoundingClientRect();
-  if(rect.bottom>window.innerHeight || rect.top<0) theater.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
+  if(!pulled && (rect.bottom>window.innerHeight || rect.top<0)) theater.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
   try{
     for(let i=0;i<amount;i++){
-      const index=indexFor(pool.length);
+      const lot = game==='box' && !skip ? takeStick(pool,i===0) : undefined;
+      const index=lot ? lot.index : indexFor(pool.length);
       const item={name:pool[index],job:tasks[history.length]||'',extra:''};
+      if(lot)item.extra=lot.label;
       if(!skip && (!reduced.matches || i===amount-1)){
         hideResult();
         say(amount>1?'正在抽第 '+(i+1)+' / '+amount+' 籤…':'好運揭曉中…');
-        let target:HTMLElement=el(game);
+        let target:HTMLElement=lot?.stick ?? el(game);
+        if (lot) {
+          lot.stick.classList.add('drawn');
+          if (i===0 && pulled) lot.stick.classList.add('by-hand');
+        }
         if(game==='cards'||game==='pop'){
           const choices=buttons(game==='cards'?'.pick-card':'.balloon');
           target=(i===0&&picked)||choices[indexFor(choices.length)];
@@ -332,7 +341,7 @@ async function draw(picked?:HTMLButtonElement){
           item.extra=dartScore(shot.x,shot.y)+' 分';
           shot.aimed=false;
         }
-        const ms={box:1120,wheel:2950,dart:760,pop:540,gacha:1340,cards:880}[game];
+        const ms={box:i===0&&pulled?480:1020,wheel:2950,dart:760,pop:540,gacha:1340,cards:880}[game];
         let spin:Animation|undefined;
         if(game==='wheel'){
           paintWheel();
@@ -346,9 +355,10 @@ async function draw(picked?:HTMLButtonElement){
         window.clearTimeout(nextTick);
         if(!reduced.matches && spin)await wait(350);
         spin?.cancel();
-        target.classList.remove('playing');
+        target.classList.remove('playing','by-hand');
       }
       pool.splice(index,1);record(item);
+      if(!skip || i===amount-1)fillBox(pool,done());
       if(i===amount-1 || !skip&&!reduced.matches){
         update();show(item);
         if(i<amount-1)await wait(1050);
@@ -356,6 +366,7 @@ async function draw(picked?:HTMLButtonElement){
     }
   } finally {
     busy=false;
+    cancelStick();
     if(pool.length && count.valueAsNumber>pool.length)count.value=String(pool.length);
     update();
     el('draw-results').scrollTop=el('draw-results').scrollHeight;

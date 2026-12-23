@@ -25,3 +25,14 @@ export function dartScore(x,y) {
   const ring = Math.round(Math.atan2(x,-y)*10/Math.PI);
   return dartNumbers[(ring+20)%20] * (radius>=111 ? 2 : radius>=67 && radius<=76 ? 3 : 1);
 }
+
+// Deal before anyone touches a stick. Returning a stick leaves the deal intact.
+export function dealSticks(pool, slots = 7) {
+  const deck = pool.slice();
+  const count = Math.min(slots, deck.length);
+  for (let i = 0; i < count; i++) {
+    const j = i + indexFor(deck.length - i);
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck.slice(0, count);
+}
