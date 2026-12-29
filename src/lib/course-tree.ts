@@ -86,7 +86,7 @@ export function buildCourseTree(
     });
   }
   const challenge = roots.find(node => node.key.toLowerCase() === 'apcs練習網互動平台/09-apcs命題挑戰');
-  const showFilterLab = false;
+  const showFilterLab = true;
   if (showFilterLab && challenge) {
     roots.push({
       key: courseRoot + '/filter-lab',
